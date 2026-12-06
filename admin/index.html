@@ -417,6 +417,10 @@ function renderOrders(){
       return '<div class="o-item"><span>'+esc(it.qty)+' × '+esc(it.name)+(it.size?' — <b>'+esc(it.size)+'</b>':'')+'</span><span>'+money(Number(it.price||0)*Number(it.qty||0))+'</span></div>';
     }).join('');
     const st=String(o.status||'new');
+    const pmRaw=String(o.payment_method||'');
+    const pmM=/^InstaPay\s*·\s*from\s*(.+)$/i.exec(pmRaw);
+    const payLabel=pmM?'InstaPay':pmRaw;
+    const payExtra=pmM?'<div><div class="o-lbl">TRANSFER FROM</div><div><b>'+esc(pmM[1])+'</b></div></div>':'';
     return '<div class="order'+(st==='new'?' is-new':'')+'">'+
       '<div class="o-head"><div><span class="o-ref">'+esc(o.ref)+'</span><span class="o-date">'+esc(fmtDate(o.created_at))+'</span></div>'+
       '<span class="o-status st-'+esc(st)+'">'+esc(st.toUpperCase())+'</span></div>'+
@@ -424,9 +428,10 @@ function renderOrders(){
         '<div><div class="o-lbl">CUSTOMER</div><div>'+esc(o.customer_name)+'</div>'+
         '<div><a href="tel:'+esc(o.customer_phone)+'">'+esc(o.customer_phone)+'</a></div></div>'+
         '<div><div class="o-lbl">ADDRESS</div><div>'+esc(o.customer_address)+'</div></div>'+
+        payExtra+
       '</div>'+
       '<div class="o-items">'+lines+'</div>'+
-      '<div class="o-foot"><div>TOTAL <b>'+money(o.total)+'</b> &nbsp;·&nbsp; PAYMENT <b>'+esc(o.payment_method)+'</b></div>'+
+      '<div class="o-foot"><div>TOTAL <b>'+money(o.total)+'</b> &nbsp;·&nbsp; PAYMENT <b>'+esc(payLabel)+'</b></div>'+
         '<div><select onchange="setStatus('+Number(o.id)+',this.value)">'+
           ['new','confirmed','delivered','cancelled'].map(function(s){
             return '<option value="'+s+'"'+(s===st?' selected':'')+'>'+s.toUpperCase()+'</option>';
