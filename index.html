@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GELGELA | Fashion Store</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:Inter,sans-serif;color:#171717;background:#fff}
+button{cursor:pointer;font-family:inherit}
+a{text-decoration:none;color:inherit}
+.topbar{background:#111;color:white;text-align:center;padding:10px;font-size:11px;letter-spacing:2px}
+header{height:85px;display:flex;align-items:center;justify-content:space-between;padding:0 7%;border-bottom:1px solid #eee;position:sticky;top:0;background:#fff;z-index:10}
+.logo{font-size:30px;font-weight:800;letter-spacing:5px}
+nav{display:flex;gap:30px;font-size:12px;font-weight:600;letter-spacing:1px}
+nav a:hover{color:#888}
+.actions{display:flex;gap:20px;align-items:center}
+.actions button{border:0;background:none;font-size:19px}
+.hero{height:570px;background:linear-gradient(90deg,rgba(0,0,0,.58),transparent),url('https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1800') center/cover;display:flex;align-items:center;padding:8%;color:white}
+.hero-content{max-width:500px}
+.eyebrow{font-size:12px;letter-spacing:4px;margin-bottom:20px}
+.hero h1{font-size:65px;line-height:1.05;margin-bottom:20px;font-weight:800}
+.hero p{font-size:14px;line-height:1.8;margin-bottom:30px}
+.primary{background:#fff;color:#111;border:0;padding:16px 35px;font-weight:700;font-size:11px;letter-spacing:2px}
+.primary:hover{background:#ddd}
+.section{padding:75px 7%}
+.section-head{text-align:center;margin-bottom:40px}
+.section-head h2{font-size:32px;letter-spacing:2px}
+.section-head p{font-size:12px;color:#888;margin-top:12px}
+.categories{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.category{height:340px;position:relative;overflow:hidden;background:#eee}
+.category img{width:100%;height:100%;object-fit:cover;transition:.5s}
+.category:hover img{transform:scale(1.06)}
+.category div{position:absolute;bottom:25px;left:25px;color:white}
+.category h3{font-size:25px;margin-bottom:12px}
+.category a{font-size:11px;letter-spacing:2px;border-bottom:1px solid white;padding-bottom:5px}
+.products-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px;gap:12px}
+.filters{display:flex;gap:10px;flex-wrap:wrap}
+.filters button{padding:10px 18px;background:white;border:1px solid #ddd;font-size:11px}
+.filters button.active,.filters button:hover{background:#111;color:white}
+select,.search{padding:11px;border:1px solid #ddd;background:white;font-size:12px}
+.product-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.product{min-width:0}
+.product-image{height:330px;background:#f5f5f5;position:relative;overflow:hidden}
+.product-image img{width:100%;height:100%;object-fit:cover;transition:.4s}
+.product:hover .product-image img{transform:scale(1.04)}
+.tag{position:absolute;top:12px;left:12px;background:white;padding:7px 10px;font-size:9px;letter-spacing:1px}
+.add{position:absolute;bottom:0;left:0;width:100%;padding:15px;background:#111;color:white;border:0;font-size:11px;letter-spacing:1px;transform:translateY(100%);transition:.3s}
+.product:hover .add{transform:translateY(0)}
+.product-info{padding:15px 0}
+.product-info h3{font-size:13px;font-weight:600;margin-bottom:9px}
+.price{font-size:13px;font-weight:600}
+.old-price{color:#999;text-decoration:line-through;margin-left:8px;font-weight:400}
+.product-info small{color:#999;font-size:10px}
+.banner{margin:0 7%;background:#eee;display:flex;align-items:center;justify-content:space-between;min-height:280px;padding:55px 8%;gap:25px}
+.banner h2{font-size:35px;margin-bottom:12px}
+.banner p{font-size:12px;color:#666;line-height:1.8}
+.banner button{background:#111;color:white;padding:16px 25px;border:0;font-size:11px;letter-spacing:2px}
+footer{background:#111;color:white;margin-top:80px;padding:60px 7% 25px}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:35px}
+footer h3{font-size:22px;letter-spacing:4px;margin-bottom:20px}
+footer h4{font-size:12px;margin-bottom:18px}
+footer p,footer a{display:block;color:#aaa;font-size:11px;line-height:2.5}
+.copyright{border-top:1px solid #333;margin-top:40px;padding-top:22px;color:#888;font-size:10px}
+.cart-panel{position:fixed;right:-420px;top:0;width:380px;max-width:90%;height:100vh;background:white;z-index:30;padding:25px;box-shadow:-5px 0 30px #0002;transition:.3s;overflow:auto}
+.cart-panel.open{right:0}
+.cart-head{display:flex;justify-content:space-between;padding-bottom:20px;border-bottom:1px solid #ddd}
+.cart-head button{border:0;background:none;font-size:24px}
+.cart-item{display:flex;gap:15px;padding:18px 0;border-bottom:1px solid #eee}
+.cart-item img{width:75px;height:95px;object-fit:cover}
+.cart-item p{font-size:12px;margin-bottom:10px}
+.cart-item button{border:0;background:none;color:#999;margin-top:10px;font-size:11px}
+.cart-total{margin-top:25px;display:flex;justify-content:space-between;font-weight:700}
+.checkout{width:100%;margin-top:25px;padding:17px;background:#111;color:white;border:0;letter-spacing:2px}
+.overlay{display:none;position:fixed;inset:0;background:#0006;z-index:20}
+.overlay.show{display:block}
+@media(max-width:850px){
+nav{gap:12px}nav a{font-size:10px}
+.product-grid{grid-template-columns:repeat(2,1fr)}
+.product-image{height:280px}
+.footer-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:550px){
+header{padding:0 5%;height:70px}
+.logo{font-size:23px;letter-spacing:3px}
+nav{display:none}
+.hero{height:480px;padding:8%}
+.hero h1{font-size:46px}
+.section{padding:55px 5%}
+.categories{grid-template-columns:1fr}
+.category{height:300px}
+.product-image{height:230px}
+.products-toolbar{align-items:flex-start;flex-direction:column}
+.search{width:100%}
+.banner{margin:0 5%;flex-direction:column;align-items:flex-start}
+.banner h2{font-size:28px}
+.footer-grid{grid-template-columns:1fr 1fr}
+}
+/* ===== payment / checkout additions ===== */
+.pay-block{margin-top:28px;border-top:1px solid #eee;padding-top:22px}
+.pay-label{font-size:10px;letter-spacing:2px;color:#888;margin-bottom:12px}
+.pay-options{display:flex;flex-direction:column;gap:9px}
+.pay-opt{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:14px 15px;background:#fff;border:1px solid #ddd;font-size:12px;transition:.2s}
+.pay-opt:hover{border-color:#111}
+.pay-opt.sel{border-color:#111;background:#111;color:#fff}
+.pay-dot{width:14px;height:14px;border:1px solid #bbb;border-radius:50%;flex:0 0 auto;position:relative}
+.pay-opt.sel .pay-dot{border-color:#fff}
+.pay-opt.sel .pay-dot:after{content:"";position:absolute;inset:3px;background:#fff;border-radius:50%}
+.pay-note{font-size:11px;line-height:1.7;color:#666;margin-top:14px}
+.pay-note.err{color:#c00}
+.instapay-box{display:none;margin-top:16px;border:1px solid #111;padding:20px;text-align:center}
+.instapay-box.show{display:block}
+.instapay-title{font-size:10px;letter-spacing:2px;color:#888}
+.instapay-number{font-size:26px;font-weight:800;letter-spacing:2px;margin:10px 0 14px;word-break:break-all}
+.copy-btn{background:#fff;color:#111;border:1px solid #111;padding:11px 18px;font-size:10px;letter-spacing:2px}
+.copy-btn:hover{background:#111;color:#fff}
+.instapay-hint{font-size:11px;line-height:1.7;color:#666;margin-top:14px}
+.confirm-summary{border:1px solid #eee;padding:16px;margin:20px 0 4px;font-size:12px;line-height:1.9}
+.confirm-summary .row{display:flex;justify-content:space-between;gap:12px}
+.confirm-summary .sum-total{border-top:1px solid #eee;margin-top:10px;padding-top:10px;font-weight:700}
+.confirm-summary .sum-pay{color:#666}
+.field-label{display:block;font-size:10px;letter-spacing:2px;color:#888;margin:16px 0 7px}
+.field{width:100%;padding:13px;border:1px solid #ddd;background:#fff;font-size:13px;font-family:inherit;color:#171717}
+.field:focus{outline:0;border-color:#111}
+textarea.field{resize:vertical}
+.field-error{color:#c00;font-size:11px;line-height:1.6;margin-top:12px;display:none}
+.field-error.show{display:block}
+.back-btn{width:100%;margin-top:10px;padding:13px;background:none;border:0;font-size:10px;letter-spacing:2px;color:#888}
+.back-btn:hover{color:#111}
+.sent-note{font-size:11px;line-height:1.7;color:#666;margin-top:14px;display:none}
+.sent-note.show{display:block}
+</style>
+</head>
+<body>
+
+<div class="topbar">FREE SHIPPING ON ORDERS OVER 2000 EGP</div>
+
+<header>
+<div class="logo">GELGELA.</div>
+<nav>
+<a href="#home">HOME</a>
+<a href="#categories">CATEGORIES</a>
+<a href="#shop">SHOP</a>
+<a href="#new">NEW ARRIVALS</a>
+</nav>
+<div class="actions">
+<button onclick="document.getElementById('search').focus()">⌕</button>
+<button onclick="openCart()">♧ <span id="cart-count">0</span></button>
+</div>
+</header>
+
+<section class="hero" id="home">
+<div class="hero-content">
+<div class="eyebrow">THE NEW COLLECTION 2026</div>
+<h1>DEFINE<br>YOUR STYLE.</h1>
+<p>Discover your next favorite look. Modern essentials, timeless designs and a new way to express yourself.</p>
+<a href="#shop"><button class="primary">SHOP COLLECTION →</button></a>
+</div>
+</section>
+
+<section class="section" id="categories">
+<div class="section-head">
+<h2>EXPLORE COLLECTIONS</h2>
+<p>Find your style. Make it yours.</p>
+</div>
+<div class="categories">
+<div class="category">
+<img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=700" alt="Women's fashion">
+<div><h3>WOMEN</h3><a href="#shop" onclick="filterProducts('Women')">EXPLORE →</a></div>
+</div>
+<div class="category">
+<img src="https://images.unsplash.com/photo-1516257984-b1b4d707412e?w=700" alt="Men's fashion">
+<div><h3>MEN</h3><a href="#shop" onclick="filterProducts('Men')">EXPLORE →</a></div>
+</div>
+<div class="category">
+<img src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=700" alt="New fashion">
+<div><h3>NEW SEASON</h3><a href="#shop" onclick="filterProducts('All')">DISCOVER →</a></div>
+</div>
+</div>
+</section>
+
+<section class="section" id="shop">
+<div class="section-head">
+<h2>OUR COLLECTION</h2>
+<p>Carefully selected pieces for your everyday style.</p>
+</div>
+<div class="products-toolbar">
+<div class="filters">
+<button class="active" onclick="filterProducts('All',this)">ALL</button>
+<button onclick="filterProducts('Men',this)">MEN</button>
+<button onclick="filterProducts('Women',this)">WOMEN</button>
+</div>
+<div>
+<input class="search" id="search" placeholder="Search products..." oninput="renderProducts()">
+<select id="sort" onchange="renderProducts()">
+<option value="default">Sort by</option>
+<option value="low">Price: Low to High</option>
+<option value="high">Price: High to Low</option>
+</select>
+</div>
+</div>
+<div class="product-grid" id="products"></div>
+</section>
+
+<section class="banner" id="new">
+<div>
+<h2>NEW SEASON.<br>NEW YOU.</h2>
+<p>Discover the latest GELGELA collection.<br>Style that speaks without saying a word.</p>
+</div>
+<a href="#shop"><button>DISCOVER MORE →</button></a>
+</section>
+
+<footer>
+<div class="footer-grid">
+<div>
+<h3>GELGELA.</h3>
+<p>Fashion is more than what you wear.<br>It's how you express yourself.</p>
+</div>
+<div><h4>SHOP</h4><a href="#shop">All Products</a><a href="#categories">Men</a><a href="#categories">Women</a></div>
+<div><h4>INFORMATION</h4><a href="#">About Us</a><a href="#">Shipping Policy</a><a href="#">Returns</a></div>
+<div><h4>FOLLOW US</h4><a href="#">Instagram</a><a href="#">Facebook</a><a href="#">TikTok</a></div>
+</div>
+<div class="copyright">© 2026 GELGELA. ALL RIGHTS RESERVED.</div>
+</footer>
+
+<div class="overlay" id="overlay" onclick="closeCart()"></div>
+<div class="cart-panel" id="cart">
+<div class="cart-head"><h3 id="cart-title">YOUR BAG</h3><button onclick="closeCart()">×</button></div>
+
+<div id="cart-step-bag">
+<div id="cart-items"></div>
+<div class="cart-total"><span>TOTAL</span><span id="total">0 EGP</span></div>
+
+<div class="pay-block">
+<div class="pay-label">PAYMENT METHOD</div>
+<div class="pay-options">
+<button class="pay-opt" id="pay-cod" onclick="choosePayment('cod')"><span class="pay-dot"></span><span>Cash on Delivery</span></button>
+<button class="pay-opt" id="pay-instapay" onclick="choosePayment('instapay')"><span class="pay-dot"></span><span>InstaPay</span></button>
+</div>
+<div class="pay-note" id="pay-note"></div>
+<div class="instapay-box" id="instapay-box">
+<div class="instapay-title">TRANSFER TO THIS NUMBER</div>
+<div class="instapay-number" id="instapay-number">01278619219</div>
+<button class="copy-btn" id="copy-btn" onclick="copyInstapay()">COPY NUMBER</button>
+<div class="instapay-hint">Send the transfer, then place your order on WhatsApp below. Your order is confirmed once the transfer arrives.</div>
+</div>
+</div>
+
+<button class="checkout" onclick="goToConfirm()">CONTINUE →</button>
+</div>
+
+<div id="cart-step-confirm" style="display:none">
+<div class="confirm-summary" id="confirm-summary"></div>
+<label class="field-label" for="f-name">FULL NAME</label>
+<input class="field" id="f-name" type="text" autocomplete="name" placeholder="Your name">
+<label class="field-label" for="f-phone">PHONE</label>
+<input class="field" id="f-phone" type="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+<label class="field-label" for="f-address">ADDRESS</label>
+<textarea class="field" id="f-address" rows="3" placeholder="Street, building, area, city"></textarea>
+<div class="field-error" id="form-error"></div>
+<button class="checkout" onclick="sendOrder()">SEND ORDER ON WHATSAPP →</button>
+<button class="back-btn" onclick="backToBag()">← BACK TO BAG</button>
+<div class="sent-note" id="sent-note"></div>
+</div>
+</div>
+
+<script>
+/* ============================================================
+   STORE SETTINGS
+   STORE_WHATSAPP = the WhatsApp number that receives orders.
+   Format: country code + number, digits only, no + and no spaces.
+   Change this one line to send orders somewhere else.
+   ============================================================ */
+const STORE_WHATSAPP = "201278619219";
+
+/* InstaPay wallet number shown to the customer */
+const INSTAPAY_NUMBER = "01278619219";
+
+const products = [
+{id:1,name:"Classic Oversized T-Shirt",cat:"Men",price:650,img:"https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600"},
+{id:2,name:"Essential Summer Outfit",cat:"Women",price:950,img:"https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600"},
+{id:3,name:"Premium Casual Shirt",cat:"Men",price:1100,img:"https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=600"},
+{id:4,name:"Modern Streetwear",cat:"Women",price:1250,img:"https://images.unsplash.com/photo-1539109136881-3be0616acf4b?w=600"},
+{id:5,name:"Minimal Hoodie",cat:"Men",price:1450,img:"https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=600"},
+{id:6,name:"Elegant Daily Look",cat:"Women",price:1350,img:"https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=600"},
+{id:7,name:"Urban Essential Jacket",cat:"Men",price:1850,img:"https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=600"},
+{id:8,name:"Premium Fashion Set",cat:"Women",price:1650,img:"https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?w=600"}
+];
+
+let activeCategory="All";
+let cart=[];
+
+function filterProducts(cat,btn){
+activeCategory=cat;
+document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('active'));
+if(btn)btn.classList.add('active');
+renderProducts();
+}
+
+function renderProducts(){
+let search=document.getElementById('search').value.toLowerCase();
+let sort=document.getElementById('sort').value;
+let list=products.filter(p=>(activeCategory==="All"||p.cat===activeCategory)&&p.name.toLowerCase().includes(search));
+if(sort==="low")list.sort((a,b)=>a.price-b.price);
+if(sort==="high")list.sort((a,b)=>b.price-a.price);
+
+document.getElementById('products').innerHTML=list.map(p=>`
+<div class="product">
+<div class="product-image">
+<span class="tag">NEW ARRIVAL</span>
+<img src="${p.img}" alt="${p.name}">
+<button class="add" onclick="addToCart(${p.id})">ADD TO BAG +</button>
+</div>
+<div class="product-info">
+<small>${p.cat.toUpperCase()}</small>
+<h3>${p.name}</h3>
+<div class="price">${p.price.toLocaleString()} EGP</div>
+</div>
+</div>`).join('');
+}
+
+function addToCart(id){
+let item=cart.find(p=>p.id===id);
+if(item)item.qty++;
+else cart.push({...products.find(p=>p.id===id),qty:1});
+updateCart();
+openCart();
+}
+
+function updateCart(){
+document.getElementById('cart-count').textContent=cart.reduce((s,p)=>s+p.qty,0);
+document.getElementById('cart-items').innerHTML=cart.length?cart.map(p=>`
+<div class="cart-item">
+<img src="${p.img}">
+<div><p>${p.name}</p><p>${p.price} EGP × ${p.qty}</p>
+<button onclick="removeItem(${p.id})">REMOVE</button></div>
+</div>`).join(''):'<p style="padding:30px 0;color:#888">Your bag is currently empty.</p>';
+document.getElementById('total').textContent=cart.reduce((s,p)=>s+p.price*p.qty,0).toLocaleString()+' EGP';
+}
+
+function removeItem(id){
+cart=cart.filter(p=>p.id!==id);
+updateCart();
+}
+
+function openCart(){
+document.getElementById('cart').classList.add('open');
+document.getElementById('overlay').classList.add('show');
+}
+function closeCart(){
+document.getElementById('cart').classList.remove('open');
+document.getElementById('overlay').classList.remove('show');
+}
+let payMethod=null;
+const PAY_LABELS={cod:'Cash on Delivery',instapay:'InstaPay'};
+
+function cartTotal(){return cart.reduce((s,p)=>s+p.price*p.qty,0);}
+function money(n){return n.toLocaleString()+' EGP';}
+
+function choosePayment(m){
+payMethod=m;
+document.getElementById('pay-cod').classList.toggle('sel',m==='cod');
+document.getElementById('pay-instapay').classList.toggle('sel',m==='instapay');
+document.getElementById('instapay-box').classList.toggle('show',m==='instapay');
+refreshPayNote();
+}
+
+function refreshPayNote(){
+const note=document.getElementById('pay-note');
+note.classList.remove('err');
+if(!payMethod){note.textContent='';return;}
+if(payMethod==='cod')note.textContent='You pay '+money(cartTotal())+' in cash when your order arrives.';
+else note.textContent='Transfer '+money(cartTotal())+' on InstaPay, then send your order on WhatsApp.';
+}
+
+function copyInstapay(){
+const btn=document.getElementById('copy-btn');
+const done=()=>{btn.textContent='COPIED ✓';setTimeout(()=>{btn.textContent='COPY NUMBER';},1800);};
+if(navigator.clipboard&&navigator.clipboard.writeText){
+navigator.clipboard.writeText(INSTAPAY_NUMBER).then(done).catch(fallbackCopy);
+}else fallbackCopy();
+function fallbackCopy(){
+const t=document.createElement('textarea');
+t.value=INSTAPAY_NUMBER;t.style.position='fixed';t.style.opacity='0';
+document.body.appendChild(t);t.select();
+try{document.execCommand('copy');done();}catch(e){btn.textContent='COPY: '+INSTAPAY_NUMBER;}
+document.body.removeChild(t);
+}
+}
+
+function goToConfirm(){
+if(!cart.length){alert('Your bag is empty!');return;}
+if(!payMethod){
+const note=document.getElementById('pay-note');
+note.textContent='Choose a payment method to continue.';
+note.classList.add('err');
+return;
+}
+document.getElementById('cart-step-bag').style.display='none';
+document.getElementById('cart-step-confirm').style.display='block';
+document.getElementById('cart-title').textContent='CONFIRM ORDER';
+document.getElementById('confirm-summary').innerHTML=
+cart.map(p=>'<div class="row"><span>'+p.name+' × '+p.qty+'</span><span>'+money(p.price*p.qty)+'</span></div>').join('')+
+'<div class="row sum-total"><span>TOTAL</span><span>'+money(cartTotal())+'</span></div>'+
+'<div class="row sum-pay"><span>PAYMENT</span><span>'+PAY_LABELS[payMethod]+'</span></div>';
+document.getElementById('cart').scrollTop=0;
+}
+
+function backToBag(){
+document.getElementById('cart-step-confirm').style.display='none';
+document.getElementById('cart-step-bag').style.display='block';
+document.getElementById('cart-title').textContent='YOUR BAG';
+}
+
+function sendOrder(){
+const name=document.getElementById('f-name').value.trim();
+const phone=document.getElementById('f-phone').value.trim();
+const address=document.getElementById('f-address').value.trim();
+const err=document.getElementById('form-error');
+const bad=[];
+if(name.length<2)bad.push('your name');
+if(phone.replace(/[^0-9]/g,'').length<10)bad.push('a valid phone number');
+if(address.length<8)bad.push('your full address');
+if(bad.length){err.textContent='Please add '+bad.join(', ')+'.';err.classList.add('show');return;}
+err.classList.remove('show');
+
+let msg='NEW ORDER — GELGELA\n\n';
+cart.forEach(p=>{msg+=p.qty+' × '+p.name+' — '+money(p.price*p.qty)+'\n';});
+msg+='\nTOTAL: '+money(cartTotal())+'\n';
+msg+='PAYMENT: '+PAY_LABELS[payMethod]+'\n';
+if(payMethod==='instapay')msg+='InstaPay transfer to: '+INSTAPAY_NUMBER+'\n';
+if(payMethod==='cod')msg+='Amount to pay on delivery: '+money(cartTotal())+'\n';
+msg+='\nNAME: '+name+'\nPHONE: '+phone+'\nADDRESS: '+address+'\n';
+
+window.open('https://wa.me/'+STORE_WHATSAPP+'?text='+encodeURIComponent(msg),'_blank');
+const sent=document.getElementById('sent-note');
+sent.textContent='WhatsApp opened with your order — press Send there to finish.';
+sent.classList.add('show');
+}
+renderProducts();
+updateCart();
+/* keep the payment line in sync when the bag changes */
+const _updateCart=updateCart;
+updateCart=function(){_updateCart();refreshPayNote();};
+</script>
+</body>
+</html>
