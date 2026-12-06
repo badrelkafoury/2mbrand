@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GELGELA | Admin</title>
+<title>2M BRAND | Admin</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#f4f4f2;color:#111;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -94,7 +94,7 @@ main{padding:16px 12px 50px}
 
 <div class="center-wrap" id="login-view">
   <div class="login-card">
-    <div class="brand">GELGELA.</div>
+    <div class="brand">2M BRAND.</div>
     <div class="brand-sub">ADMIN DASHBOARD</div>
     <form id="login-form" onsubmit="doLogin(event)">
       <label class="lbl" for="u">USERNAME</label>
@@ -109,7 +109,7 @@ main{padding:16px 12px 50px}
 
 <div id="app-view" style="display:none">
   <header class="topbar">
-    <div class="logo">GELGELA.<span>ADMIN</span></div>
+    <div class="logo">2M BRAND.<span>ADMIN</span></div>
     <div class="top-right">
       <a class="store-link" href="../" target="_blank" rel="noopener">VIEW STORE ↗</a>
       <button class="ghost" onclick="doLogout()">LOG OUT</button>
@@ -166,7 +166,7 @@ main{padding:16px 12px 50px}
 
 <script>
 /* ============================================================
-   GELGELA ADMIN DASHBOARD
+   2M BRAND ADMIN DASHBOARD
    Sign-in: username + password. The username below maps to the
    store owner's login email on the backend.
    ============================================================ */
@@ -308,7 +308,7 @@ async function doLogout(){
   document.getElementById('login-view').style.display='flex';
   document.getElementById('u').value='';
   document.getElementById('p').value='';
-  document.title='GELGELA | Admin';
+  document.title='2M BRAND | Admin';
 }
 
 function enterApp(){
@@ -395,7 +395,7 @@ function updateBadge(){
   const badge=document.getElementById('badge');
   if(n>0){badge.textContent=n;badge.style.display='inline-block';}
   else{badge.style.display='none';}
-  document.title=(n>0?'('+n+') ':'')+'GELGELA | Admin';
+  document.title=(n>0?'('+n+') ':'')+'2M BRAND | Admin';
   if(lastNewCount!==null&&n>lastNewCount){
     const fresh=orders.filter(function(o){return o.status==='new';})[0];
     if(fresh)showBanner('NEW ORDER '+fresh.ref+' — '+fresh.customer_name+' — '+money(fresh.total));
