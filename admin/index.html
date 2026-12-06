@@ -160,6 +160,8 @@ main{padding:16px 12px 50px}
       <input class="inp" id="e-price" type="number" min="0" step="1">
       <label class="lbl" for="e-img">IMAGE URL</label>
       <input class="inp" id="e-img" placeholder="https://...">
+      <label class="lbl" for="e-desc">DESCRIPTION</label>
+      <textarea class="inp" id="e-desc" rows="3" placeholder="One or two lines shown on the product page"></textarea>
       <div id="e-advanced" style="display:none">
         <label class="lbl" for="e-images">MORE IMAGES (ONE PER LINE)</label>
         <textarea class="inp" id="e-images" rows="2" placeholder="https://..."></textarea>
@@ -507,6 +509,7 @@ function openEditor(id){
   document.getElementById('e-img').value=p?p.img:'';
   const imgs=p?normImages(p):[];
   document.getElementById('e-images').value=imgs.slice(1).join('\n');
+  document.getElementById('e-desc').value=(p&&p.description)?p.description:'';
   renderSizeEditor(p?normSizes(p):["S","M","L"]);
   document.getElementById('e-advanced').style.display=capOk?'':'none';
   document.getElementById('e-err').classList.remove('show');
@@ -550,7 +553,7 @@ async function saveProduct(){
     const extra=document.getElementById('e-images').value.split(/[\n,]+/).map(function(s){return s.trim();}).filter(Boolean);
     const allImgs=[img].concat(extra.filter(function(u){return u!==img;})).filter(Boolean);
     const sizes=pickedSizes();
-    const payload={name:name,cat:cat,price:Math.round(price),img:allImgs[0]||''};
+    const payload={name:name,cat:cat,price:Math.round(price),img:allImgs[0]||'',description:document.getElementById('e-desc').value.trim()};
     if(capOk){
       payload.images=allImgs;
       payload.sizes=sizes.length?sizes:["S","M","L"];
