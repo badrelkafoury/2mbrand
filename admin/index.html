@@ -85,6 +85,27 @@ main{max-width:1000px;margin:0 auto;padding:22px 20px 60px}
 .chk.on input{accent-color:#fff}
 .hint{font-size:10px;color:#999;line-height:1.6;margin-top:8px}
 textarea.inp{resize:vertical;font-family:inherit}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.photo-grid{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0 10px}
+.photo-item{position:relative;width:78px;height:98px;background:#f2f2f2;border:1px solid #e5e5e5}
+.photo-item img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-item button{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:0;background:#111;color:#fff;font-size:14px;line-height:1}
+.photo-item .main-tag{position:absolute;left:0;bottom:0;background:#111;color:#fff;font-size:8px;letter-spacing:1px;padding:3px 5px}
+.photo-actions{display:flex;align-items:center;gap:12px;margin-bottom:4px}
+.file-btn{display:inline-block;position:relative;overflow:hidden;cursor:pointer}
+.file-btn input{position:absolute;inset:0;opacity:0;font-size:100px;cursor:pointer}
+.coupon-form{display:grid;grid-template-columns:1.2fr 1fr .8fr 1fr auto;gap:10px;align-items:center;background:#fff;border:1px solid #e5e5e5;padding:14px;margin-bottom:16px}
+.coupon-form .inp{padding:11px}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:14px;background:#fff;border:1px solid #e5e5e5;padding:14px 16px;margin-bottom:10px}
+.crow .ccode{font-weight:700;letter-spacing:1px}
+.crow .cmeta{font-size:11px;color:#777;margin-top:4px}
+.crow .cact{display:flex;gap:8px}
+.crow button{border:1px solid #ddd;background:#fff;padding:8px 12px;font-size:10px;letter-spacing:1px}
+.crow button.del{color:#b00;border-color:#f0c0c0}
+.pill{font-size:9px;letter-spacing:1px;padding:4px 7px;border-radius:2px;background:#eee}
+.pill.on{background:#e5f6ec;color:#0a7a3d}
+.pill.off{background:#fdeaea;color:#b00}
+@media(max-width:700px){.coupon-form{grid-template-columns:1fr 1fr}.two-col{grid-template-columns:1fr}}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#111;color:#fff;padding:14px 20px;font-size:12px;letter-spacing:1px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90%}
 .toast.show{opacity:1}
 @media(max-width:640px){
@@ -131,6 +152,7 @@ main{padding:16px 12px 50px}
   <nav class="tabs">
     <button class="tab active" id="tab-orders" onclick="showTab('orders')">ORDERS<span class="badge" id="badge" style="display:none">0</span></button>
     <button class="tab" id="tab-products" onclick="showTab('products')">PRODUCTS</button>
+    <button class="tab" id="tab-coupons" onclick="showTab('coupons')">COUPONS</button>
     <div class="spacer"></div>
     <button class="ghost" style="margin:10px 0" onclick="refreshAll(true)">REFRESH</button>
   </nav>
@@ -146,6 +168,20 @@ main{padding:16px 12px 50px}
       </div>
       <div id="products-list"></div>
     </section>
+    <section id="view-coupons" style="display:none">
+      <div class="prod-head">
+        <h2>COUPONS</h2>
+      </div>
+      <div class="coupon-form">
+        <input class="inp" id="c-code" placeholder="CODE" autocapitalize="characters" spellcheck="false">
+        <select class="inp" id="c-kind"><option value="percent">Percent off</option><option value="fixed">EGP off</option></select>
+        <input class="inp" id="c-value" type="number" min="0" step="1" placeholder="Value">
+        <input class="inp" id="c-min" type="number" min="0" step="1" placeholder="Min order (optional)">
+        <button class="btn small" onclick="saveCoupon()">ADD COUPON</button>
+      </div>
+      <div class="hint" style="margin-bottom:14px">Customers type the code in the bag, before checkout. Percent codes take a share off the order, EGP codes take a fixed amount.</div>
+      <div id="coupons-list"></div>
+    </section>
   </main>
 
   <div class="editor-backdrop" id="editor" style="display:none">
@@ -154,21 +190,32 @@ main{padding:16px 12px 50px}
       <label class="lbl" for="e-name">NAME</label>
       <input class="inp" id="e-name">
       <label class="lbl" for="e-cat">CATEGORY</label>
-      <input class="inp" id="e-cat" list="cat-list" placeholder="Men or Women">
-      <datalist id="cat-list"><option value="Men"></option><option value="Women"></option></datalist>
-      <label class="lbl" for="e-price">PRICE (EGP)</label>
-      <input class="inp" id="e-price" type="number" min="0" step="1">
-      <label class="lbl" for="e-img">IMAGE URL</label>
-      <input class="inp" id="e-img" placeholder="https://...">
+      <input class="inp" id="e-cat" list="cat-list" placeholder="Men, Women or Unisex">
+      <datalist id="cat-list"><option value="Men"></option><option value="Women"></option><option value="Unisex"></option></datalist>
+      <div class="two-col">
+        <div><label class="lbl" for="e-price">PRICE (EGP)</label>
+        <input class="inp" id="e-price" type="number" min="0" step="1"></div>
+        <div><label class="lbl" for="e-sale">SALE PRICE</label>
+        <input class="inp" id="e-sale" type="number" min="0" step="1" placeholder="optional"></div>
+      </div>
+      <div class="two-col">
+        <div><label class="lbl" for="e-stock">STOCK</label>
+        <input class="inp" id="e-stock" type="number" min="0" step="1" placeholder="empty = no limit"></div>
+        <div><label class="lbl">NEW SEASON</label>
+        <label class="chk" id="e-new-wrap" style="margin-top:4px"><input type="checkbox" id="e-new" onchange="this.parentNode.classList.toggle('on',this.checked)"> Show in New Season</label></div>
+      </div>
       <label class="lbl" for="e-desc">DESCRIPTION</label>
       <textarea class="inp" id="e-desc" rows="3" placeholder="One or two lines shown on the product page"></textarea>
-      <div id="e-advanced" style="display:none">
-        <label class="lbl" for="e-images">MORE IMAGES (ONE PER LINE)</label>
-        <textarea class="inp" id="e-images" rows="2" placeholder="https://..."></textarea>
-        <label class="lbl">SIZES OFFERED</label>
-        <div class="chk-row" id="e-sizes"></div>
-        <div class="hint">Untick a size to hide it on the store for this product.</div>
+      <label class="lbl">PHOTOS</label>
+      <div class="photo-grid" id="e-photos"></div>
+      <div class="photo-actions">
+        <label class="btn small file-btn">ADD PHOTOS<input type="file" id="e-file" accept="image/*" multiple onchange="onPickPhotos(this)"></label>
+        <span class="hint" id="e-upstatus"></span>
       </div>
+      <div class="hint">The first photo is the main one on the store.</div>
+      <label class="lbl">SIZES OFFERED</label>
+      <div class="chk-row" id="e-sizes"></div>
+      <div class="hint">Untick a size to hide it on the store for this product.</div>
       <div class="err" id="e-err"></div>
       <div class="editor-actions">
         <button class="btn" id="e-save" onclick="saveProduct()">SAVE</button>
@@ -201,6 +248,74 @@ let editingId = null;
 let capOk = false;
 let capChecked = false;
 const SIZE_OPTS = ["XS","S","M","L","XL","XXL"];
+let editPhotos = [];
+let coupons = [];
+
+function renderPhotos(){
+  const box=document.getElementById('e-photos');
+  box.innerHTML=editPhotos.map(function(u,i){
+    return '<div class="photo-item"><img src="'+esc(u)+'" alt="">'+
+      (i===0?'<span class="main-tag">MAIN</span>':'')+
+      '<button type="button" onclick="removePhoto('+i+')" aria-label="Remove photo">&times;</button></div>';
+  }).join('');
+}
+function removePhoto(i){editPhotos.splice(i,1);renderPhotos();}
+
+function shrinkImage(file){
+  return new Promise(function(resolve){
+    try{
+      if(!/^image\//.test(file.type)||/gif|svg/.test(file.type))return resolve(file);
+      const img=new Image();
+      const url=URL.createObjectURL(file);
+      img.onload=function(){
+        try{
+          const max=1600;
+          let w=img.naturalWidth,h=img.naturalHeight;
+          if(w<=max&&h<=max){URL.revokeObjectURL(url);return resolve(file);}
+          const s=Math.min(max/w,max/h);w=Math.round(w*s);h=Math.round(h*s);
+          const c=document.createElement('canvas');c.width=w;c.height=h;
+          c.getContext('2d').drawImage(img,0,0,w,h);
+          c.toBlob(function(b){URL.revokeObjectURL(url);resolve(b||file);},'image/jpeg',0.85);
+        }catch(e){URL.revokeObjectURL(url);resolve(file);}
+      };
+      img.onerror=function(){URL.revokeObjectURL(url);resolve(file);};
+      img.src=url;
+    }catch(e){resolve(file);}
+  });
+}
+
+async function uploadImage(file){
+  const small=await shrinkImage(file);
+  const ext=(String(file.name||'photo.jpg').split('.').pop()||'jpg').toLowerCase().replace(/[^a-z0-9]/g,'')||'jpg';
+  const path='p/'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.'+ext;
+  await ensureToken();
+  const res=await fetch(SUPABASE_URL+'/storage/v1/object/products/'+path,{
+    method:'POST',
+    headers:{'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+session.access_token,'Content-Type':(small.type||'image/jpeg'),'x-upsert':'true'},
+    body:small
+  });
+  if(!res.ok)throw new Error('upload failed ('+res.status+')');
+  return SUPABASE_URL+'/storage/v1/object/public/products/'+path;
+}
+
+async function onPickPhotos(input){
+  const files=Array.prototype.slice.call(input.files||[]);
+  if(!files.length)return;
+  const st=document.getElementById('e-upstatus');
+  let done=0;
+  for(let i=0;i<files.length;i++){
+    st.textContent='Uploading '+(i+1)+' of '+files.length+'...';
+    try{
+      const url=await uploadImage(files[i]);
+      editPhotos.push(url);renderPhotos();done++;
+    }catch(e){
+      st.textContent='Upload failed ('+(e.message||'error')+'). Check the connection and try again.';
+      input.value='';return;
+    }
+  }
+  st.textContent=done+' photo'+(done===1?'':'s')+' added.';
+  input.value='';
+}
 let lastNewCount = null;
 let pollTimer = null;
 let bannerTimer = null;
@@ -493,7 +608,11 @@ function renderProducts(){
     return '<div class="prow">'+
       '<img src="'+esc(p.img)+'" alt="" onerror="this.style.visibility=\'hidden\'">'+
       '<div class="pinfo"><div class="pname">'+esc(p.name)+'</div>'+
-      '<div class="pmeta">'+esc(String(p.cat).toUpperCase())+' · '+money(p.price)+(capOk?' · '+esc(normSizes(p).join('/')):'')+'</div></div>'+
+      '<div class="pmeta">'+esc(String(p.cat||'').toUpperCase())+' · '+money(p.price)+
+        (p.sale_price!=null?' → <b>'+money(p.sale_price)+'</b>':'')+
+        ' · '+esc(normSizes(p).join('/'))+
+        (p.stock==null?' · stock: none':' · stock: '+esc(p.stock))+
+        (p.new_season?' · NEW':'')+'</div></div>'+
       '<div class="pact"><button onclick="openEditor('+Number(p.id)+')">EDIT</button>'+
       '<button class="del" onclick="deleteProduct('+Number(p.id)+')">DELETE</button></div></div>';
   }).join('');
@@ -506,12 +625,16 @@ function openEditor(id){
   document.getElementById('e-name').value=p?p.name:'';
   document.getElementById('e-cat').value=p?p.cat:'Men';
   document.getElementById('e-price').value=p?p.price:'';
-  document.getElementById('e-img').value=p?p.img:'';
-  const imgs=p?normImages(p):[];
-  document.getElementById('e-images').value=imgs.slice(1).join('\n');
+  document.getElementById('e-sale').value=(p&&p.sale_price!=null)?p.sale_price:'';
+  document.getElementById('e-stock').value=(p&&p.stock!=null)?p.stock:'';
   document.getElementById('e-desc').value=(p&&p.description)?p.description:'';
+  const nb=document.getElementById('e-new');
+  nb.checked=p?p.new_season===true:true;
+  document.getElementById('e-new-wrap').classList.toggle('on',nb.checked);
+  editPhotos=p?normImages(p):[];
+  renderPhotos();
+  document.getElementById('e-upstatus').textContent='';
   renderSizeEditor(p?normSizes(p):["S","M","L"]);
-  document.getElementById('e-advanced').style.display=capOk?'':'none';
   document.getElementById('e-err').classList.remove('show');
   document.getElementById('editor').style.display='flex';
   document.getElementById('e-name').focus();
@@ -539,7 +662,6 @@ async function saveProduct(){
   const name=document.getElementById('e-name').value.trim();
   const cat=document.getElementById('e-cat').value.trim()||'Men';
   const price=Number(document.getElementById('e-price').value);
-  const img=document.getElementById('e-img').value.trim();
   const err=document.getElementById('e-err');
   const bad=[];
   if(name.length<2)bad.push('a product name');
@@ -550,14 +672,22 @@ async function saveProduct(){
   btn.disabled=true;
   btn.textContent='SAVING...';
   try{
-    const extra=document.getElementById('e-images').value.split(/[\n,]+/).map(function(s){return s.trim();}).filter(Boolean);
-    const allImgs=[img].concat(extra.filter(function(u){return u!==img;})).filter(Boolean);
+    const allImgs=editPhotos.slice();
     const sizes=pickedSizes();
-    const payload={name:name,cat:cat,price:Math.round(price),img:allImgs[0]||'',description:document.getElementById('e-desc').value.trim()};
-    if(capOk){
-      payload.images=allImgs;
-      payload.sizes=sizes.length?sizes:["S","M","L"];
+    const saleRaw=document.getElementById('e-sale').value;
+    const stockRaw=document.getElementById('e-stock').value;
+    const sale=(saleRaw==='')?null:Number(saleRaw);
+    const stock=(stockRaw==='')?null:Math.max(0,Math.round(Number(stockRaw)));
+    if(sale!==null&&(!isFinite(sale)||sale<=0||sale>=price)){
+      err.textContent='The sale price has to be lower than the normal price.';
+      err.classList.add('show');
+      return;
     }
+    const payload={name:name,cat:cat,price:Math.round(price),img:allImgs[0]||'',
+      description:document.getElementById('e-desc').value.trim(),
+      sale_price:sale,stock:(isFinite(stock)?stock:null),
+      new_season:document.getElementById('e-new').checked,
+      images:allImgs,sizes:sizes.length?sizes:["S","M","L"]};
     const body=JSON.stringify(payload);
     const res=editingId===null
       ? await api('/rest/v1/products',{method:'POST',headers:{'Prefer':'return=minimal'},body:body})
@@ -586,14 +716,66 @@ async function deleteProduct(id){
   toast('Product deleted');
 }
 
+/* ---------- coupons ---------- */
+async function loadCoupons(){
+  try{
+    const res=await api('/rest/v1/coupons?select=*&order=created_at.desc');
+    if(!res.ok)return;
+    coupons=await res.json();
+    renderCoupons();
+  }catch(e){}
+}
+function renderCoupons(){
+  const box=document.getElementById('coupons-list');
+  if(!coupons.length){box.innerHTML='<div class="empty">No codes yet. Add one above.</div>';return;}
+  box.innerHTML=coupons.map(function(c){
+    const val=(c.kind==='percent')?(Number(c.value)+'% off'):(money(Number(c.value))+' off');
+    const min=Number(c.min_total||0)>0?(' · min order '+money(Number(c.min_total))):'';
+    return '<div class="crow"><div><div class="ccode">'+esc(c.code)+' <span class="pill '+(c.active?'on':'off')+'">'+(c.active?'ACTIVE':'OFF')+'</span></div>'+
+      '<div class="cmeta">'+esc(val)+esc(min)+'</div></div>'+
+      '<div class="cact"><button onclick="toggleCoupon('+Number(c.id)+','+(!c.active)+')">'+(c.active?'TURN OFF':'TURN ON')+'</button>'+
+      '<button class="del" onclick="deleteCoupon('+Number(c.id)+')">DELETE</button></div></div>';
+  }).join('');
+}
+async function saveCoupon(){
+  const code=(document.getElementById('c-code').value||'').trim().toUpperCase();
+  const kind=document.getElementById('c-kind').value;
+  const value=Number(document.getElementById('c-value').value);
+  const min=Number(document.getElementById('c-min').value||0);
+  if(code.length<2){toast('Give the code a name');return;}
+  if(!isFinite(value)||value<=0){toast('Set the discount value');return;}
+  if(kind==='percent'&&value>90){toast('Percent off cannot be over 90');return;}
+  const res=await api('/rest/v1/coupons',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify({code:code,kind:kind,value:value,min_total:isFinite(min)?min:0,active:true})});
+  if(!res.ok){toast(res.status===409?'That code already exists':'Could not save the code ('+res.status+')');return;}
+  document.getElementById('c-code').value='';
+  document.getElementById('c-value').value='';
+  document.getElementById('c-min').value='';
+  await loadCoupons();
+  toast('Coupon '+code+' added');
+}
+async function toggleCoupon(id,active){
+  const res=await api('/rest/v1/coupons?id=eq.'+id,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify({active:active})});
+  if(!res.ok){toast('Could not update ('+res.status+')');return;}
+  await loadCoupons();
+}
+async function deleteCoupon(id){
+  if(!confirm('Delete this coupon?'))return;
+  const res=await api('/rest/v1/coupons?id=eq.'+id,{method:'DELETE',headers:{'Prefer':'return=minimal'}});
+  if(!res.ok){toast('Could not delete ('+res.status+')');return;}
+  await loadCoupons();
+}
+
 /* ---------- tabs ---------- */
 function showTab(which){
   activeTab=which;
   document.getElementById('view-orders').style.display=which==='orders'?'block':'none';
   document.getElementById('view-products').style.display=which==='products'?'block':'none';
+  document.getElementById('view-coupons').style.display=which==='coupons'?'block':'none';
   document.getElementById('tab-orders').classList.toggle('active',which==='orders');
   document.getElementById('tab-products').classList.toggle('active',which==='products');
+  document.getElementById('tab-coupons').classList.toggle('active',which==='coupons');
   if(which==='products')loadProducts();
+  if(which==='coupons')loadCoupons();
 }
 
 /* ---------- boot ---------- */
