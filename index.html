@@ -162,6 +162,7 @@ textarea.field{resize:vertical}
 .pdp-name{font-size:30px;font-weight:800;margin:12px 0 10px;line-height:1.15}
 .pdp-price{font-size:20px;font-weight:700}
 .pdp-note{font-size:11px;color:#888;line-height:1.8;margin:10px 0 30px}
+.pdp-desc{font-size:12px;line-height:1.9;color:#444;margin:16px 0 0;max-width:430px;display:none}
 .size-label{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:2px;color:#888;margin-bottom:10px}
 .size-row{display:flex;gap:10px;flex-wrap:wrap}
 .size-btn{min-width:66px;height:52px;background:#fff;border:1px solid #ddd;font-size:13px;font-weight:600;letter-spacing:1px;padding:0 12px}
@@ -298,6 +299,7 @@ textarea.field{resize:vertical}
 <div class="pdp-cat" id="pdp-cat"></div>
 <h2 class="pdp-name" id="pdp-name"></h2>
 <div class="pdp-price" id="pdp-price"></div>
+<p class="pdp-desc" id="pdp-desc"></p>
 <div class="pdp-note">Cash on delivery or InstaPay. We call you to confirm the order.</div>
 <div class="size-label"><span>SIZE</span><span id="size-picked"></span></div>
 <div class="size-row" id="size-row"></div>
@@ -639,7 +641,7 @@ if(Array.isArray(r.sizes))sizes=r.sizes.filter(Boolean).map(String);
 else if(typeof r.sizes==='string')sizes=r.sizes.replace(/[{}\"]/g,'').split(',');
 sizes=sizes.map(function(s){return String(s).trim().toUpperCase();}).filter(Boolean);
 if(!sizes.length)sizes=['S','M','L'];
-return {id:r.id,name:r.name,cat:r.cat,price:Number(r.price)||0,img:imgs[0]||'',images:imgs,sizes:sizes,created_at:r.created_at||null};
+return {id:r.id,name:r.name,cat:r.cat,price:Number(r.price)||0,img:imgs[0]||'',images:imgs,sizes:sizes,created_at:r.created_at||null,description:r.description||''};
 }
 
 var pdp=null,pdpSize=null,pdpQty=1,pdpIndex=0;
@@ -651,6 +653,9 @@ pdp=p;pdpSize=null;pdpQty=1;pdpIndex=0;
 document.getElementById('pdp-cat').textContent=String(p.cat||'').toUpperCase();
 document.getElementById('pdp-name').textContent=p.name;
 document.getElementById('pdp-price').textContent=money(p.price);
+var dsc=document.getElementById('pdp-desc');
+dsc.textContent=p.description||'';
+dsc.style.display=p.description?'block':'none';
 document.getElementById('pdp-qty').textContent='1';
 document.getElementById('size-picked').textContent='';
 document.getElementById('size-err').classList.remove('show');
