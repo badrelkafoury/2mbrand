@@ -136,6 +136,55 @@ textarea.field{resize:vertical}
 .done-text{font-size:11px;line-height:1.8;color:#666;margin-bottom:12px}
 .done-ref-label{font-size:10px;letter-spacing:2px;color:#888;margin-top:6px}
 .done-ref{font-size:22px;font-weight:800;letter-spacing:2px;margin:8px 0 14px}
+
+/* ===== product page (tap a product to open) ===== */
+.product{cursor:pointer}
+.pdp{position:fixed;inset:0;background:#fff;z-index:25;display:none;overflow:auto;-webkit-overflow-scrolling:touch}
+.pdp.open{display:block}
+.pdp-bar{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:14px 7%;background:#fff;border-bottom:1px solid #eee;z-index:4}
+.pdp-back{border:0;background:none;font-size:11px;letter-spacing:2px;font-weight:600}
+.pdp-close{border:0;background:none;font-size:28px;line-height:.8;padding:0 4px}
+.pdp-body{display:grid;grid-template-columns:1.1fr .9fr;align-items:start}
+.pdp-gallery{position:sticky;top:57px;background:#f5f5f5}
+.zoom-wrap{position:relative;overflow:hidden;height:calc(100vh - 57px);background:#f5f5f5;touch-action:none;cursor:zoom-in}
+.zoom-wrap.zoomed{cursor:grab}
+.zoom-img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;transform-origin:0 0;will-change:transform;user-select:none;-webkit-user-drag:none}
+.zoom-tools{position:absolute;right:14px;bottom:14px;display:flex;gap:8px;z-index:3}
+.zoom-tools button{width:42px;height:42px;border:0;background:#fff;box-shadow:0 2px 12px #0002;font-size:18px;display:flex;align-items:center;justify-content:center;line-height:1}
+.zoom-hint{position:absolute;left:14px;bottom:16px;background:#fff;padding:9px 12px;font-size:9px;letter-spacing:1.5px;color:#666;box-shadow:0 2px 12px #0002;z-index:3}
+.thumbs{position:absolute;left:14px;top:14px;display:flex;flex-direction:column;gap:8px;z-index:3}
+.thumbs button{width:54px;height:68px;border:2px solid transparent;padding:0;background:#fff;overflow:hidden;opacity:.75}
+.thumbs button.on{border-color:#111;opacity:1}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.pdp-info{padding:46px 7% 70px}
+.pdp-cat{font-size:10px;letter-spacing:2px;color:#888}
+.pdp-name{font-size:30px;font-weight:800;margin:12px 0 10px;line-height:1.15}
+.pdp-price{font-size:20px;font-weight:700}
+.pdp-note{font-size:11px;color:#888;line-height:1.8;margin:10px 0 30px}
+.size-label{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:2px;color:#888;margin-bottom:10px}
+.size-row{display:flex;gap:10px;flex-wrap:wrap}
+.size-btn{min-width:66px;height:52px;background:#fff;border:1px solid #ddd;font-size:13px;font-weight:600;letter-spacing:1px;padding:0 12px}
+.size-btn:hover{border-color:#111}
+.size-btn.sel{background:#111;color:#fff;border-color:#111}
+.size-err{color:#c00;font-size:11px;margin-top:10px;display:none}
+.size-err.show{display:block}
+.qty-row{display:flex;align-items:center;gap:16px;margin:28px 0}
+.qty-stepper{display:flex;align-items:center;border:1px solid #ddd}
+.qty-stepper button{width:44px;height:46px;border:0;background:#fff;font-size:17px}
+.qty-stepper span{width:46px;text-align:center;font-size:13px;font-weight:600}
+.pdp-add{width:100%;padding:18px;background:#111;color:#fff;border:0;font-size:11px;letter-spacing:2px;font-weight:700}
+.pdp-meta{margin-top:28px;border-top:1px solid #eee;padding-top:18px;font-size:11px;color:#666;line-height:2}
+@media(max-width:850px){
+.product .add{transform:translateY(0)}
+.pdp-body{grid-template-columns:1fr}
+.pdp-gallery{position:static}
+.zoom-wrap{height:66vh}
+.pdp-info{padding:26px 5% 60px}
+.pdp-name{font-size:24px}
+.thumbs{flex-direction:row;top:auto;bottom:14px;left:14px}
+.thumbs button{width:44px;height:56px}
+.zoom-hint{display:none}
+}
 </style>
 </head>
 <body>
@@ -230,6 +279,39 @@ textarea.field{resize:vertical}
 <div class="copyright">© 2026 2M BRAND. ALL RIGHTS RESERVED.</div>
 </footer>
 
+<div class="pdp" id="pdp" aria-hidden="true">
+<div class="pdp-bar">
+<button class="pdp-back" onclick="closeProduct()">&larr; BACK TO SHOP</button>
+<button class="pdp-close" onclick="closeProduct()" aria-label="Close">&times;</button>
+</div>
+<div class="pdp-body">
+<div class="pdp-gallery">
+<div class="zoom-wrap" id="zoom-wrap">
+<img class="zoom-img" id="zoom-img" alt="">
+<div class="thumbs" id="thumbs"></div>
+<div class="zoom-hint">PINCH OR SCROLL TO ZOOM</div>
+<div class="zoom-tools">
+<button onclick="zoomBy(1.5)" aria-label="Zoom in">+</button>
+<button onclick="zoomBy(0.6667)" aria-label="Zoom out">&minus;</button>
+<button onclick="zoomReset()" aria-label="Reset zoom" style="font-size:11px">1:1</button>
+</div>
+</div>
+</div>
+<div class="pdp-info">
+<div class="pdp-cat" id="pdp-cat"></div>
+<h2 class="pdp-name" id="pdp-name"></h2>
+<div class="pdp-price" id="pdp-price"></div>
+<div class="pdp-note">Cash on delivery or InstaPay. We call you to confirm the order.</div>
+<div class="size-label"><span>SIZE</span><span id="size-picked"></span></div>
+<div class="size-row" id="size-row"></div>
+<div class="size-err" id="size-err">Pick your size first.</div>
+<div class="qty-row"><div class="qty-stepper"><button onclick="qtyStep(-1)" aria-label="Less">&minus;</button><span id="pdp-qty">1</span><button onclick="qtyStep(1)" aria-label="More">+</button></div><span style="font-size:10px;letter-spacing:2px;color:#888">QUANTITY</span></div>
+<button class="pdp-add" id="pdp-add" onclick="addFromPdp()">ADD TO BAG</button>
+<div class="pdp-meta" id="pdp-meta"></div>
+</div>
+</div>
+</div>
+
 <div class="overlay" id="overlay" onclick="closeCart()"></div>
 <div class="cart-panel" id="cart">
 <div class="cart-head"><h3 id="cart-title">YOUR BAG</h3><button onclick="closeCart()">×</button></div>
@@ -306,7 +388,7 @@ const FALLBACK_PRODUCTS = [
 {id:19,name:"White-IMPERIAL",cat:"T-Shirts",price:449,img:"https://files.easy-orders.net/1791219433249835678.jpg"},
 {id:20,name:"White -ESSENTIAL",cat:"T-Shirts",price:449,img:"https://files.easy-orders.net/1791158853771228475.jpg"}
 ];
-let products = FALLBACK_PRODUCTS.slice();
+let products = FALLBACK_PRODUCTS.map(normProduct);
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
 
@@ -328,11 +410,11 @@ if(sort==="low")list.sort((a,b)=>a.price-b.price);
 if(sort==="high")list.sort((a,b)=>b.price-a.price);
 
 document.getElementById('products').innerHTML=list.map(p=>`
-<div class="product">
+<div class="product" onclick="openProduct(${p.id})">
 <div class="product-image">
 <span class="tag">NEW ARRIVAL</span>
 <img src="${esc(p.img)}" alt="${esc(p.name)}">
-<button class="add" onclick="addToCart(${p.id})">ADD TO BAG +</button>
+<button class="add" onclick="event.stopPropagation();openProduct(${p.id})">CHOOSE SIZE +</button>
 </div>
 <div class="product-info">
 <small>${esc(String(p.cat).toUpperCase())}</small>
@@ -342,27 +424,21 @@ document.getElementById('products').innerHTML=list.map(p=>`
 </div>`).join('');
 }
 
-function addToCart(id){
-let item=cart.find(p=>p.id===id);
-if(item)item.qty++;
-else cart.push({...products.find(p=>p.id===id),qty:1});
-updateCart();
-openCart();
-}
+function cartKey(p){return p.id+'|'+(p.size||'');}
 
 function updateCart(){
 document.getElementById('cart-count').textContent=cart.reduce((s,p)=>s+p.qty,0);
 document.getElementById('cart-items').innerHTML=cart.length?cart.map(p=>`
 <div class="cart-item">
 <img src="${esc(p.img)}">
-<div><p>${esc(p.name)}</p><p>${money(p.price)} × ${p.qty}</p>
-<button onclick="removeItem(${p.id})">REMOVE</button></div>
+<div><p>${esc(p.name)}</p><p>${p.size?'SIZE '+esc(p.size)+' &middot; ':''}${money(p.price)} × ${p.qty}</p>
+<button onclick="removeItem('${esc(cartKey(p))}')">REMOVE</button></div>
 </div>`).join(''):'<p style="padding:30px 0;color:#888">Your bag is currently empty.</p>';
 document.getElementById('total').textContent=cart.reduce((s,p)=>s+p.price*p.qty,0).toLocaleString()+' EGP';
 }
 
-function removeItem(id){
-cart=cart.filter(p=>p.id!==id);
+function removeItem(key){
+cart=cart.filter(p=>cartKey(p)!==key);
 updateCart();
 }
 
@@ -423,7 +499,7 @@ document.getElementById('cart-step-bag').style.display='none';
 document.getElementById('cart-step-confirm').style.display='block';
 document.getElementById('cart-title').textContent='CONFIRM ORDER';
 document.getElementById('confirm-summary').innerHTML=
-cart.map(p=>'<div class="row"><span>'+p.name+' × '+p.qty+'</span><span>'+money(p.price*p.qty)+'</span></div>').join('')+
+cart.map(p=>'<div class="row"><span>'+esc(p.name)+(p.size?' ('+esc(p.size)+')':'')+' × '+p.qty+'</span><span>'+money(p.price*p.qty)+'</span></div>').join('')+
 '<div class="row sum-total"><span>TOTAL</span><span>'+money(cartTotal())+'</span></div>'+
 '<div class="row sum-pay"><span>PAYMENT</span><span>'+PAY_LABELS[payMethod]+'</span></div>';
 document.getElementById('cart').scrollTop=0;
@@ -466,7 +542,7 @@ customer_name:name,
 customer_phone:phone,
 customer_address:address,
 payment_method:PAY_LABELS[payMethod],
-items:cart.map(function(p){return {id:p.id,name:p.name,price:p.price,qty:p.qty};}),
+items:cart.map(function(p){return {id:p.id,name:p.name,price:p.price,qty:p.qty,size:p.size||null};}),
 total:total
 };
 
@@ -522,17 +598,197 @@ document.getElementById('pay-note').textContent='';
 closeCart();
 }
 
+/* ============ product page: images, zoom, size ============ */
+function normProduct(r){
+let imgs=[];
+if(Array.isArray(r.images))imgs=r.images.filter(Boolean).map(String);
+else if(typeof r.images==='string'&&r.images.trim()){
+try{var j=JSON.parse(r.images);if(Array.isArray(j))imgs=j.filter(Boolean).map(String);}catch(e){}
+}
+if(!imgs.length&&r.img)imgs=String(r.img).split(/[\n,]+/);
+imgs=imgs.map(function(s){return String(s).trim();}).filter(Boolean);
+var sizes=[];
+if(Array.isArray(r.sizes))sizes=r.sizes.filter(Boolean).map(String);
+else if(typeof r.sizes==='string')sizes=r.sizes.replace(/[{}\"]/g,'').split(',');
+sizes=sizes.map(function(s){return String(s).trim().toUpperCase();}).filter(Boolean);
+if(!sizes.length)sizes=['S','M','L'];
+return {id:r.id,name:r.name,cat:r.cat,price:Number(r.price)||0,img:imgs[0]||'',images:imgs,sizes:sizes};
+}
+
+var pdp=null,pdpSize=null,pdpQty=1,pdpIndex=0;
+
+function openProduct(id){
+var p=products.find(function(x){return x.id===id;});
+if(!p)return;
+pdp=p;pdpSize=null;pdpQty=1;pdpIndex=0;
+document.getElementById('pdp-cat').textContent=String(p.cat||'').toUpperCase();
+document.getElementById('pdp-name').textContent=p.name;
+document.getElementById('pdp-price').textContent=money(p.price);
+document.getElementById('pdp-qty').textContent='1';
+document.getElementById('size-picked').textContent='';
+document.getElementById('size-err').classList.remove('show');
+document.getElementById('pdp-meta').innerHTML='SIZES AVAILABLE: '+p.sizes.map(function(s){return esc(s);}).join(' &middot; ');
+renderSizes();renderThumbs();showImage(0);
+var v=document.getElementById('pdp');
+v.classList.add('open');v.setAttribute('aria-hidden','false');
+v.scrollTop=0;
+document.body.style.overflow='hidden';
+try{history.replaceState(null,'',location.pathname+location.search+'#p-'+p.id);}catch(e){}
+}
+
+function closeProduct(){
+document.getElementById('pdp').classList.remove('open');
+document.getElementById('pdp').setAttribute('aria-hidden','true');
+document.body.style.overflow='';
+pdp=null;
+try{history.replaceState(null,'',location.pathname+location.search);}catch(e){}
+}
+
+function renderSizes(){
+document.getElementById('size-row').innerHTML=pdp.sizes.map(function(s){
+return '<button class="size-btn'+(pdpSize===s?' sel':'')+'" onclick="pickSize(\''+esc(s)+'\')">'+esc(s)+'</button>';
+}).join('');
+}
+
+function pickSize(s){
+pdpSize=s;renderSizes();
+document.getElementById('size-err').classList.remove('show');
+document.getElementById('size-picked').textContent='';
+}
+
+function renderThumbs(){
+var box=document.getElementById('thumbs');
+if(!pdp||pdp.images.length<2){box.innerHTML='';box.style.display='none';return;}
+box.style.display='flex';
+box.innerHTML=pdp.images.map(function(u,i){
+return '<button class="'+(i===pdpIndex?'on':'')+'" onclick="showImage('+i+')" aria-label="Image '+(i+1)+'"><img src="'+esc(u)+'" alt=""></button>';
+}).join('');
+}
+
+function showImage(i){
+pdpIndex=i;
+var img=document.getElementById('zoom-img');
+img.src=pdp.images[i]||'';
+img.alt=pdp.name;
+zoomReset();renderThumbs();
+}
+
+function qtyStep(d){
+pdpQty=Math.min(20,Math.max(1,pdpQty+d));
+document.getElementById('pdp-qty').textContent=String(pdpQty);
+}
+
+function addFromPdp(){
+if(!pdp)return;
+if(!pdpSize){document.getElementById('size-err').classList.add('show');return;}
+var key=pdp.id+'|'+pdpSize;
+var ex=cart.find(function(c){return cartKey(c)===key;});
+if(ex)ex.qty+=pdpQty;
+else cart.push({id:pdp.id,name:pdp.name,price:pdp.price,img:pdp.img,size:pdpSize,qty:pdpQty});
+updateCart();
+closeProduct();
+openCart();
+}
+
+/* ---- zoom: pinch, wheel, drag, double tap ---- */
+var zs=1,zx=0,zy=0;
+function zoomApply(){
+document.getElementById('zoom-img').style.transform='translate('+zx+'px,'+zy+'px) scale('+zs+')';
+document.getElementById('zoom-wrap').classList.toggle('zoomed',zs>1.01);
+}
+function clampPan(){
+var w=document.getElementById('zoom-wrap');
+var W=w.clientWidth,H=w.clientHeight;
+zx=Math.min(0,Math.max(W-W*zs,zx));
+zy=Math.min(0,Math.max(H-H*zs,zy));
+}
+function zoomAt(f,cx,cy){
+var w=document.getElementById('zoom-wrap');
+var r=w.getBoundingClientRect();
+var nx=(cx-r.left-zx)/zs,ny=(cy-r.top-zy)/zs;
+zs=Math.min(6,Math.max(1,zs*f));
+zx=cx-r.left-nx*zs;zy=cy-r.top-ny*zs;
+clampPan();zoomApply();
+}
+function zoomBy(f){
+var w=document.getElementById('zoom-wrap');
+var r=w.getBoundingClientRect();
+zoomAt(f,r.left+r.width/2,r.top+r.height/2);
+}
+function zoomReset(){zs=1;zx=0;zy=0;zoomApply();}
+
+(function(){
+var wrap=document.getElementById('zoom-wrap');
+var pts={},start=null,pinch=null;
+function list(){return Object.keys(pts).map(function(k){return pts[k];});}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+function mid(a,b){return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};}
+wrap.addEventListener('wheel',function(e){
+if(!document.getElementById('pdp').classList.contains('open'))return;
+e.preventDefault();
+zoomAt(e.deltaY<0?1.13:0.885,e.clientX,e.clientY);
+},{passive:false});
+wrap.addEventListener('pointerdown',function(e){
+if(e.pointerType==='mouse'&&e.button!==0)return;
+try{wrap.setPointerCapture(e.pointerId);}catch(x){}
+pts[e.pointerId]={x:e.clientX,y:e.clientY};
+if(Object.keys(pts).length===1)start={x:e.clientX,y:e.clientY,zx:zx,zy:zy,zs:zs};
+else{var a=list();pinch={d:dist(a[0],a[1]),m:mid(a[0],a[1])};}
+});
+wrap.addEventListener('pointermove',function(e){
+if(!pts[e.pointerId])return;
+pts[e.pointerId]={x:e.clientX,y:e.clientY};
+var a=list();
+if(a.length>=2&&pinch){
+var d=dist(a[0],a[1]),m=mid(a[0],a[1]);
+if(pinch.d>0)zoomAt(d/pinch.d,m.x,m.y);
+zx+=m.x-pinch.m.x;zy+=m.y-pinch.m.y;clampPan();zoomApply();
+pinch={d:d,m:m};
+return;
+}
+if(start&&zs>1){
+zx=start.zx+(e.clientX-start.x);
+zy=start.zy+(e.clientY-start.y);
+clampPan();zoomApply();
+}
+});
+function up(e){
+delete pts[e.pointerId];
+if(Object.keys(pts).length===0){start=null;pinch=null;}
+else if(Object.keys(pts).length===1){var a=list();start={x:a[0].x,y:a[0].y,zx:zx,zy:zy,zs:zs};pinch=null;}
+}
+wrap.addEventListener('pointerup',up);
+wrap.addEventListener('pointercancel',up);
+wrap.addEventListener('dblclick',function(e){
+if(zs>1.01)zoomReset();
+else zoomAt(2.5,e.clientX,e.clientY);
+});
+})();
+
+document.addEventListener('keydown',function(e){
+if(e.key==='Escape'&&document.getElementById('pdp').classList.contains('open'))closeProduct();
+});
+
 async function loadProducts(){
 try{
-const res=await fetch(SUPABASE_URL+'/rest/v1/products?select=id,name,cat,price,img&order=id.asc',{headers:{'apikey':SUPABASE_ANON_KEY}});
+const res=await fetch(SUPABASE_URL+'/rest/v1/products?select=*&order=id.asc',{headers:{'apikey':SUPABASE_ANON_KEY}});
 if(!res.ok)return;
 const rows=await res.json();
 if(Array.isArray(rows)&&rows.length){
-products=rows.map(function(r){return {id:r.id,name:r.name,cat:r.cat,price:r.price,img:r.img};});
+products=rows.map(normProduct);
 renderProducts();
+openFromHash();
 }
 }catch(e){}
 }
+
+function openFromHash(){
+var m=/^#p-(\d+)$/.exec(location.hash||'');
+if(!m)return;
+var id=Number(m[1]);
+if(products.some(function(p){return p.id===id;}))openProduct(id);
+}
+window.addEventListener('hashchange',openFromHash);
 
 renderProducts();
 updateCart();
