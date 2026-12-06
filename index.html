@@ -163,6 +163,17 @@ textarea.field{resize:vertical}
 .pdp-price{font-size:20px;font-weight:700}
 .pdp-note{font-size:11px;color:#888;line-height:1.8;margin:10px 0 30px}
 .pdp-desc{font-size:12px;line-height:1.9;color:#444;margin:16px 0 0;max-width:430px;display:none}
+.pdp-price s{color:#999;font-weight:400;font-size:15px;margin-left:10px}
+.tag.sold{background:#111;color:#fff}
+.sold-out{display:inline-block;font-size:11px;letter-spacing:2px;background:#111;color:#fff;padding:7px 12px;margin-top:10px}
+.pdp-add:disabled{opacity:.45;cursor:not-allowed}
+.coupon-row{display:flex;gap:8px;margin-top:18px}
+.coupon-row input{flex:1;padding:12px;border:1px solid #ddd;font-size:12px;font-family:inherit}
+.coupon-row button{background:#111;color:#fff;border:0;padding:0 18px;font-size:10px;letter-spacing:2px}
+.coupon-msg{font-size:11px;line-height:1.6;margin-top:8px;color:#666}
+.coupon-msg.err{color:#c00}
+.coupon-msg.ok{color:#0a7a3d}
+.cart-disc{display:flex;justify-content:space-between;font-size:12px;color:#0a7a3d;margin-top:8px}
 .size-label{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:2px;color:#888;margin-bottom:10px}
 .size-row{display:flex;gap:10px;flex-wrap:wrap}
 .size-btn{min-width:66px;height:52px;background:#fff;border:1px solid #ddd;font-size:13px;font-weight:600;letter-spacing:1px;padding:0 12px}
@@ -317,6 +328,9 @@ textarea.field{resize:vertical}
 
 <div id="cart-step-bag">
 <div id="cart-items"></div>
+<div class="coupon-row"><input id="coupon-input" placeholder="Discount code" autocomplete="off"><button onclick="applyCoupon()">APPLY</button></div>
+<div class="coupon-msg" id="coupon-msg"></div>
+<div class="cart-disc" id="disc-row" style="display:none"><span id="disc-label">DISCOUNT</span><span id="disc-val"></span></div>
 <div class="cart-total"><span>TOTAL</span><span id="total">0 EGP</span></div>
 
 <div class="pay-block">
@@ -413,6 +427,7 @@ var el=document.getElementById('shop');
 if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
+function priceOf(p){return (p.sale_price!=null&&p.sale_price>0&&p.sale_price<p.price)?p.sale_price:p.price;}
 function isNew(p){
 if(!p.created_at)return true;
 var t=new Date(p.created_at).getTime();
@@ -424,24 +439,24 @@ function renderProducts(){
 let search=document.getElementById('search').value.toLowerCase();
 let sort=document.getElementById('sort').value;
 let list=products.filter(function(p){
-var okCat=(activeCategory==="All")||(activeCategory==="New"?isNew(p):p.cat===activeCategory);
+var okCat=(activeCategory==="All")||(activeCategory==="New"?p.new_season===true:(p.cat===activeCategory||(activeCategory==="Men"&&p.cat==="Unisex")));
 return okCat&&p.name.toLowerCase().includes(search);
 });
-if(sort==="low")list.sort((a,b)=>a.price-b.price);
-if(sort==="high")list.sort((a,b)=>b.price-a.price);
+if(sort==="low")list.sort((a,b)=>priceOf(a)-priceOf(b));
+if(sort==="high")list.sort((a,b)=>priceOf(b)-priceOf(a));
 
 if(!list.length){document.getElementById('products').innerHTML='<p style="grid-column:1/-1;color:#888;font-size:12px;padding:30px 0">Nothing here yet. Check back soon.</p>';return;}
 document.getElementById('products').innerHTML=list.map(p=>`
 <div class="product" onclick="openProduct(${p.id})">
 <div class="product-image">
-<span class="tag">NEW ARRIVAL</span>
+${p.stock===0?'<span class="tag sold">SOLD OUT</span>':'<span class="tag">NEW ARRIVAL</span>'}
 <img src="${esc(p.img)}" alt="${esc(p.name)}">
 <button class="add" onclick="event.stopPropagation();openProduct(${p.id})">CHOOSE SIZE +</button>
 </div>
 <div class="product-info">
 <small>${esc(String(p.cat).toUpperCase())}</small>
 <h3>${esc(p.name)}</h3>
-<div class="price">${p.price.toLocaleString()} EGP</div>
+<div class="price">${priceOf(p).toLocaleString()} EGP${p.sale_price!=null?' <span class="old-price">'+p.price.toLocaleString()+'</span>':''}</div>
 </div>
 </div>`).join('');
 }
@@ -456,7 +471,38 @@ document.getElementById('cart-items').innerHTML=cart.length?cart.map(p=>`
 <div><p>${esc(p.name)}</p><p>${p.size?'SIZE '+esc(p.size)+' &middot; ':''}${money(p.price)} × ${p.qty}</p>
 <button onclick="removeItem('${esc(cartKey(p))}')">REMOVE</button></div>
 </div>`).join(''):'<p style="padding:30px 0;color:#888">Your bag is currently empty.</p>';
-document.getElementById('total').textContent=cart.reduce((s,p)=>s+p.price*p.qty,0).toLocaleString()+' EGP';
+document.getElementById('total').textContent=orderTotal().toLocaleString()+' EGP';
+var dr=document.getElementById('disc-row');
+if(discountAmount()>0){dr.style.display='flex';document.getElementById('disc-label').textContent='DISCOUNT ('+coupon.code+')';document.getElementById('disc-val').textContent='-'+money(discountAmount());}
+else{dr.style.display='none';}
+}
+
+/* ---- discount codes ---- */
+var coupon=null;
+function discountAmount(){
+if(!coupon)return 0;
+var t=cartTotal();
+if(coupon.min_total>t)return 0;
+var d=coupon.kind==='percent'?t*(coupon.value/100):coupon.value;
+return Math.min(Math.round(d),t);
+}
+function orderTotal(){return Math.max(0,cartTotal()-discountAmount());}
+async function applyCoupon(){
+var inp=document.getElementById('coupon-input');
+var msg=document.getElementById('coupon-msg');
+var code=(inp.value||'').trim().toUpperCase();
+msg.className='coupon-msg';
+if(!code){msg.textContent='Enter a code.';msg.className='coupon-msg err';return;}
+try{
+var res=await fetch(SUPABASE_URL+'/rest/v1/coupons?select=code,kind,value,min_total&active=eq.true&code=eq.'+encodeURIComponent(code)+'&limit=1',{headers:{'apikey':SUPABASE_ANON_KEY}});
+var rows=await res.json();
+if(!Array.isArray(rows)||!rows.length){coupon=null;msg.textContent='That code is not valid.';msg.className='coupon-msg err';updateCart();return;}
+var c=rows[0];
+if(Number(c.min_total||0)>cartTotal()){coupon=null;msg.textContent='That code needs a minimum order of '+money(Number(c.min_total))+'.';msg.className='coupon-msg err';updateCart();return;}
+coupon={code:c.code,kind:c.kind,value:Number(c.value)||0,min_total:Number(c.min_total)||0};
+msg.textContent='Code '+c.code+' applied: -'+money(discountAmount())+'.';msg.className='coupon-msg ok';
+updateCart();
+}catch(e){msg.textContent='Could not check that code. Try again.';msg.className='coupon-msg err';}
 }
 
 function removeItem(key){
@@ -492,8 +538,8 @@ function refreshPayNote(){
 const note=document.getElementById('pay-note');
 note.classList.remove('err');
 if(!payMethod){note.textContent='';return;}
-if(payMethod==='cod')note.textContent='You pay '+money(cartTotal())+' in cash when your order arrives.';
-else note.textContent='Transfer '+money(cartTotal())+' on InstaPay, then place your order below.';
+if(payMethod==='cod')note.textContent='You pay '+money(orderTotal())+' in cash when your order arrives.';
+else note.textContent='Transfer '+money(orderTotal())+' on InstaPay, then place your order below.';
 }
 
 function copyInstapay(){
@@ -524,7 +570,11 @@ document.getElementById('cart-step-confirm').style.display='block';
 document.getElementById('cart-title').textContent='CONFIRM ORDER';
 document.getElementById('confirm-summary').innerHTML=
 cart.map(p=>'<div class="row"><span>'+esc(p.name)+(p.size?' ('+esc(p.size)+')':'')+' × '+p.qty+'</span><span>'+money(p.price*p.qty)+'</span></div>').join('')+
-'<div class="row sum-total"><span>TOTAL</span><span>'+money(cartTotal())+'</span></div>'+
+(discountAmount()>0
+?'<div class="row sum-pay"><span>SUBTOTAL</span><span>'+money(cartTotal())+'</span></div>'+
+'<div class="row sum-pay"><span>DISCOUNT '+esc(coupon.code)+'</span><span>-'+money(discountAmount())+'</span></div>'+
+'<div class="row sum-total"><span>TO PAY</span><span>'+money(orderTotal())+'</span></div>'
+:'<div class="row sum-total"><span>TOTAL</span><span>'+money(cartTotal())+'</span></div>')+
 '<div class="row sum-pay"><span>PAYMENT</span><span>'+PAY_LABELS[payMethod]+'</span></div>'+
 (payMethod==='instapay'?'<div class="row sum-pay"><span>TRANSFER FROM</span><span>'+esc(document.getElementById('f-ip').value.trim()||'—')+'</span></div>':'');
 document.getElementById('cart').scrollTop=0;
@@ -562,7 +612,7 @@ err.classList.remove('show');
 
 const btn=document.getElementById('place-order-btn');
 const ref=orderRef();
-const total=cartTotal();
+const total=orderTotal();
 const body={
 ref:ref,
 customer_name:name,
@@ -570,6 +620,8 @@ customer_phone:phone,
 customer_address:address,
 payment_method:(payMethod==='instapay'?'InstaPay · from '+ipSender:PAY_LABELS[payMethod]),
 items:cart.map(function(p){return {id:p.id,name:p.name,price:p.price,qty:p.qty,size:p.size||null};}),
+coupon_code:coupon?coupon.code:null,
+discount:discountAmount(),
 total:total
 };
 
@@ -603,6 +655,9 @@ document.getElementById('done-ref').textContent=ref;
 document.getElementById('done-pay').textContent=(payMethod==='cod')
 ?'Pay '+money(total)+' in cash when your order arrives.'
 :'Transfer '+money(total)+' on InstaPay to '+INSTAPAY_NUMBER+'. Your order is confirmed once the transfer arrives.';
+coupon=null;
+var ci=document.getElementById('coupon-input');if(ci)ci.value='';
+var cm=document.getElementById('coupon-msg');if(cm){cm.textContent='';cm.className='coupon-msg';}
 document.getElementById('cart-step-confirm').style.display='none';
 document.getElementById('cart-step-done').style.display='block';
 document.getElementById('cart-title').textContent='ORDER RECEIVED';
@@ -641,7 +696,9 @@ if(Array.isArray(r.sizes))sizes=r.sizes.filter(Boolean).map(String);
 else if(typeof r.sizes==='string')sizes=r.sizes.replace(/[{}\"]/g,'').split(',');
 sizes=sizes.map(function(s){return String(s).trim().toUpperCase();}).filter(Boolean);
 if(!sizes.length)sizes=['S','M','L'];
-return {id:r.id,name:r.name,cat:r.cat,price:Number(r.price)||0,img:imgs[0]||'',images:imgs,sizes:sizes,created_at:r.created_at||null,description:r.description||''};
+var pr=Number(r.price)||0,sp=(r.sale_price==null||r.sale_price==='')?null:Number(r.sale_price);
+if(sp!==null&&!(sp>0&&sp<pr))sp=null;
+return {id:r.id,name:r.name,cat:r.cat||'Men',price:pr,img:imgs[0]||'',images:imgs,sizes:sizes,created_at:r.created_at||null,description:r.description||'',sale_price:sp,stock:(r.stock==null||r.stock==='')?null:Number(r.stock),new_season:r.new_season===true};
 }
 
 var pdp=null,pdpSize=null,pdpQty=1,pdpIndex=0;
@@ -652,7 +709,7 @@ if(!p)return;
 pdp=p;pdpSize=null;pdpQty=1;pdpIndex=0;
 document.getElementById('pdp-cat').textContent=String(p.cat||'').toUpperCase();
 document.getElementById('pdp-name').textContent=p.name;
-document.getElementById('pdp-price').textContent=money(p.price);
+document.getElementById('pdp-price').innerHTML=money(priceOf(p))+(p.sale_price!=null?' <s>'+money(p.price)+'</s>':'');
 var dsc=document.getElementById('pdp-desc');
 dsc.textContent=p.description||'';
 dsc.style.display=p.description?'block':'none';
@@ -660,6 +717,8 @@ document.getElementById('pdp-qty').textContent='1';
 document.getElementById('size-picked').textContent='';
 document.getElementById('size-err').classList.remove('show');
 document.getElementById('pdp-meta').innerHTML='SIZES AVAILABLE: '+p.sizes.map(function(s){return esc(s);}).join(' &middot; ');
+var addBtn=document.getElementById('pdp-add');
+if(p.stock===0){addBtn.textContent='SOLD OUT';addBtn.disabled=true;}else{addBtn.textContent='ADD TO BAG';addBtn.disabled=false;}
 renderSizes();renderThumbs();showImage(0);
 var v=document.getElementById('pdp');
 v.classList.add('open');v.setAttribute('aria-hidden','false');
@@ -712,11 +771,12 @@ document.getElementById('pdp-qty').textContent=String(pdpQty);
 
 function addFromPdp(){
 if(!pdp)return;
+if(pdp.stock===0){return;}
 if(!pdpSize){document.getElementById('size-err').classList.add('show');return;}
 var key=pdp.id+'|'+pdpSize;
 var ex=cart.find(function(c){return cartKey(c)===key;});
 if(ex)ex.qty+=pdpQty;
-else cart.push({id:pdp.id,name:pdp.name,price:pdp.price,img:pdp.img,size:pdpSize,qty:pdpQty});
+else cart.push({id:pdp.id,name:pdp.name,price:priceOf(pdp),list_price:pdp.price,img:pdp.img,size:pdpSize,qty:pdpQty});
 updateCart();
 closeProduct();
 openCart();
