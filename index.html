@@ -28,8 +28,9 @@ nav a:hover{color:#888}
 .section-head{text-align:center;margin-bottom:40px}
 .section-head h2{font-size:32px;letter-spacing:2px}
 .section-head p{font-size:12px;color:#888;margin-top:12px}
-.categories{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.category{height:340px;position:relative;overflow:hidden;background:#eee}
+.categories{display:grid;grid-template-columns:repeat(2,1fr);gap:18px}
+.category{cursor:pointer}
+.category{height:420px;position:relative;overflow:hidden;background:#eee}
 .category img{width:100%;height:100%;object-fit:cover;transition:.5s}
 .category:hover img{transform:scale(1.06)}
 .category div{position:absolute;bottom:25px;left:25px;color:white}
@@ -220,17 +221,13 @@ textarea.field{resize:vertical}
 <p>Find your style. Make it yours.</p>
 </div>
 <div class="categories">
-<div class="category">
-<img src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=700" alt="Women's fashion">
-<div><h3>WOMEN</h3><a href="#shop" onclick="filterProducts('Women')">EXPLORE →</a></div>
+<div class="category" onclick="openCategory('Men')">
+<img src="https://images.unsplash.com/photo-1516257984-b1b4d707412e?w=900" alt="Men's clothing">
+<div><h3>MEN</h3><a href="#shop" onclick="event.stopPropagation();openCategory('Men')">EXPLORE →</a></div>
 </div>
-<div class="category">
-<img src="https://images.unsplash.com/photo-1516257984-b1b4d707412e?w=700" alt="Men's fashion">
-<div><h3>MEN</h3><a href="#shop" onclick="filterProducts('Men')">EXPLORE →</a></div>
-</div>
-<div class="category">
-<img src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=700" alt="New fashion">
-<div><h3>NEW SEASON</h3><a href="#shop" onclick="filterProducts('All')">DISCOVER →</a></div>
+<div class="category" onclick="openCategory('New')">
+<img src="https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=900" alt="New season">
+<div><h3>NEW SEASON</h3><a href="#shop" onclick="event.stopPropagation();openCategory('New')">DISCOVER →</a></div>
 </div>
 </div>
 </section>
@@ -244,7 +241,7 @@ textarea.field{resize:vertical}
 <div class="filters">
 <button class="active" onclick="filterProducts('All',this)">ALL</button>
 <button onclick="filterProducts('Men',this)">MEN</button>
-<button onclick="filterProducts('Women',this)">WOMEN</button>
+<button onclick="filterProducts('New',this)">NEW SEASON</button>
 </div>
 <div>
 <input class="search" id="search" placeholder="Search products..." oninput="renderProducts()">
@@ -272,7 +269,7 @@ textarea.field{resize:vertical}
 <h3>2M BRAND.</h3>
 <p>Fashion is more than what you wear.<br>It's how you express yourself.</p>
 </div>
-<div><h4>SHOP</h4><a href="#shop">All Products</a><a href="#categories">Men</a><a href="#categories">Women</a></div>
+<div><h4>SHOP</h4><a href="#shop">All Products</a><a href="#shop" onclick="openCategory('Men')">Men</a><a href="#shop" onclick="openCategory('New')">New Season</a></div>
 <div><h4>INFORMATION</h4><a href="#">About Us</a><a href="#">Shipping Policy</a><a href="#">Returns</a></div>
 <div><h4>FOLLOW US</h4><a href="#">Instagram</a><a href="#">Facebook</a><a href="#">TikTok</a></div>
 </div>
@@ -399,16 +396,34 @@ function filterProducts(cat,btn){
 activeCategory=cat;
 document.querySelectorAll('.filters button').forEach(b=>b.classList.remove('active'));
 if(btn)btn.classList.add('active');
+else document.querySelectorAll('.filters button').forEach(b=>{if(b.textContent.trim().toUpperCase()===String(cat).toUpperCase())b.classList.add('active');});
 renderProducts();
+}
+
+function openCategory(cat){
+filterProducts(cat,null);
+var el=document.getElementById('shop');
+if(el)el.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function isNew(p){
+if(!p.created_at)return true;
+var t=new Date(p.created_at).getTime();
+if(!isFinite(t))return true;
+return (Date.now()-t)<30*24*60*60*1000;
 }
 
 function renderProducts(){
 let search=document.getElementById('search').value.toLowerCase();
 let sort=document.getElementById('sort').value;
-let list=products.filter(p=>(activeCategory==="All"||p.cat===activeCategory)&&p.name.toLowerCase().includes(search));
+let list=products.filter(function(p){
+var okCat=(activeCategory==="All")||(activeCategory==="New"?isNew(p):p.cat===activeCategory);
+return okCat&&p.name.toLowerCase().includes(search);
+});
 if(sort==="low")list.sort((a,b)=>a.price-b.price);
 if(sort==="high")list.sort((a,b)=>b.price-a.price);
 
+if(!list.length){document.getElementById('products').innerHTML='<p style="grid-column:1/-1;color:#888;font-size:12px;padding:30px 0">Nothing here yet. Check back soon.</p>';return;}
 document.getElementById('products').innerHTML=list.map(p=>`
 <div class="product" onclick="openProduct(${p.id})">
 <div class="product-image">
@@ -612,7 +627,7 @@ if(Array.isArray(r.sizes))sizes=r.sizes.filter(Boolean).map(String);
 else if(typeof r.sizes==='string')sizes=r.sizes.replace(/[{}\"]/g,'').split(',');
 sizes=sizes.map(function(s){return String(s).trim().toUpperCase();}).filter(Boolean);
 if(!sizes.length)sizes=['S','M','L'];
-return {id:r.id,name:r.name,cat:r.cat,price:Number(r.price)||0,img:imgs[0]||'',images:imgs,sizes:sizes};
+return {id:r.id,name:r.name,cat:r.cat,price:Number(r.price)||0,img:imgs[0]||'',images:imgs,sizes:sizes,created_at:r.created_at||null};
 }
 
 var pdp=null,pdpSize=null,pdpQty=1,pdpIndex=0;
