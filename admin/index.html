@@ -78,6 +78,13 @@ main{max-width:1000px;margin:0 auto;padding:22px 20px 60px}
 .editor-actions{display:flex;gap:10px;margin-top:20px}
 .editor-actions .btn{margin:0}
 .editor-actions .ghost{flex:0 0 auto}
+.chk-row{display:flex;gap:8px;flex-wrap:wrap}
+.chk{display:inline-flex;align-items:center;gap:7px;border:1px solid #ddd;padding:9px 13px;font-size:12px;font-weight:600;cursor:pointer;user-select:none}
+.chk input{width:15px;height:15px;accent-color:#111;margin:0}
+.chk.on{border-color:#111;background:#111;color:#fff}
+.chk.on input{accent-color:#fff}
+.hint{font-size:10px;color:#999;line-height:1.6;margin-top:8px}
+textarea.inp{resize:vertical;font-family:inherit}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#111;color:#fff;padding:14px 20px;font-size:12px;letter-spacing:1px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90%}
 .toast.show{opacity:1}
 @media(max-width:640px){
@@ -153,6 +160,13 @@ main{padding:16px 12px 50px}
       <input class="inp" id="e-price" type="number" min="0" step="1">
       <label class="lbl" for="e-img">IMAGE URL</label>
       <input class="inp" id="e-img" placeholder="https://...">
+      <div id="e-advanced" style="display:none">
+        <label class="lbl" for="e-images">MORE IMAGES (ONE PER LINE)</label>
+        <textarea class="inp" id="e-images" rows="2" placeholder="https://..."></textarea>
+        <label class="lbl">SIZES OFFERED</label>
+        <div class="chk-row" id="e-sizes"></div>
+        <div class="hint">Untick a size to hide it on the store for this product.</div>
+      </div>
       <div class="err" id="e-err"></div>
       <div class="editor-actions">
         <button class="btn" id="e-save" onclick="saveProduct()">SAVE</button>
@@ -182,6 +196,9 @@ let session = null;
 let orders = [];
 let products = [];
 let editingId = null;
+let capOk = false;
+let capChecked = false;
+const SIZE_OPTS = ["XS","S","M","L","XL","XXL"];
 let lastNewCount = null;
 let pollTimer = null;
 let bannerTimer = null;
@@ -349,13 +366,42 @@ async function refreshAll(manual){
   if(activeTab==='products'||products.length===0)await loadProducts();
 }
 
-async function loadProducts(){
+async function checkCapabilities(){
+  if(capChecked)return;
   try{
-    const res=await api('/rest/v1/products?select=id,name,cat,price,img&order=id.asc');
+    const res=await api('/rest/v1/products?select=id,images,sizes&limit=1');
+    capOk=res.ok;
+    capChecked=true;
+  }catch(e){}
+}
+
+async function loadProducts(){
+  await checkCapabilities();
+  try{
+    const res=await api('/rest/v1/products?select=*&order=id.asc');
     if(!res.ok)return;
     products=await res.json();
     renderProducts();
   }catch(e){}
+}
+
+function normImages(p){
+  let out=[];
+  if(Array.isArray(p.images))out=p.images.filter(Boolean).map(String);
+  else if(typeof p.images==="string"&&p.images.trim()){
+    try{const j=JSON.parse(p.images);if(Array.isArray(j))out=j.filter(Boolean).map(String);}catch(e){}
+  }
+  if(!out.length&&p.img)out=String(p.img).split(/[\n,]+/);
+  out=out.map(function(s){return String(s).trim();}).filter(Boolean);
+  if(p.img&&out.indexOf(String(p.img).trim())>0)out=[String(p.img).trim()].concat(out.filter(function(u){return u!==String(p.img).trim();}));
+  return out;
+}
+function normSizes(p){
+  let out=[];
+  if(Array.isArray(p.sizes))out=p.sizes.filter(Boolean).map(String);
+  else if(typeof p.sizes==="string")out=p.sizes.replace(/[{}\"]/g,"").split(",");
+  out=out.map(function(s){return String(s).trim().toUpperCase();}).filter(Boolean);
+  return out.length?out:["S","M","L"];
 }
 
 /* ---------- orders ---------- */
@@ -368,7 +414,7 @@ function renderOrders(){
   box.innerHTML=orders.map(function(o){
     const items=Array.isArray(o.items)?o.items:[];
     const lines=items.map(function(it){
-      return '<div class="o-item"><span>'+esc(it.qty)+' × '+esc(it.name)+'</span><span>'+money(Number(it.price||0)*Number(it.qty||0))+'</span></div>';
+      return '<div class="o-item"><span>'+esc(it.qty)+' × '+esc(it.name)+(it.size?' — <b>'+esc(it.size)+'</b>':'')+'</span><span>'+money(Number(it.price||0)*Number(it.qty||0))+'</span></div>';
     }).join('');
     const st=String(o.status||'new');
     return '<div class="order'+(st==='new'?' is-new':'')+'">'+
@@ -440,7 +486,7 @@ function renderProducts(){
     return '<div class="prow">'+
       '<img src="'+esc(p.img)+'" alt="" onerror="this.style.visibility=\'hidden\'">'+
       '<div class="pinfo"><div class="pname">'+esc(p.name)+'</div>'+
-      '<div class="pmeta">'+esc(String(p.cat).toUpperCase())+' · '+money(p.price)+'</div></div>'+
+      '<div class="pmeta">'+esc(String(p.cat).toUpperCase())+' · '+money(p.price)+(capOk?' · '+esc(normSizes(p).join('/')):'')+'</div></div>'+
       '<div class="pact"><button onclick="openEditor('+Number(p.id)+')">EDIT</button>'+
       '<button class="del" onclick="deleteProduct('+Number(p.id)+')">DELETE</button></div></div>';
   }).join('');
@@ -454,10 +500,28 @@ function openEditor(id){
   document.getElementById('e-cat').value=p?p.cat:'Men';
   document.getElementById('e-price').value=p?p.price:'';
   document.getElementById('e-img').value=p?p.img:'';
+  const imgs=p?normImages(p):[];
+  document.getElementById('e-images').value=imgs.slice(1).join('\n');
+  renderSizeEditor(p?normSizes(p):["S","M","L"]);
+  document.getElementById('e-advanced').style.display=capOk?'':'none';
   document.getElementById('e-err').classList.remove('show');
   document.getElementById('editor').style.display='flex';
   document.getElementById('e-name').focus();
 }
+function renderSizeEditor(sel){
+  const opts=SIZE_OPTS.slice();
+  (sel||[]).forEach(function(s){if(opts.indexOf(s)<0)opts.push(s);});
+  const on=sel&&sel.length?sel:["S","M","L"];
+  document.getElementById('e-sizes').innerHTML=opts.map(function(s){
+    const c=on.indexOf(s)>=0;
+    return '<label class="chk'+(c?' on':'')+'"><input type="checkbox" value="'+s+'"'+(c?' checked':'')+
+      ' onchange="this.parentNode.classList.toggle(\'on\',this.checked)">'+s+'</label>';
+  }).join('');
+}
+function pickedSizes(){
+  return Array.prototype.slice.call(document.querySelectorAll('#e-sizes input:checked')).map(function(i){return i.value;});
+}
+
 function closeEditor(){
   document.getElementById('editor').style.display='none';
   editingId=null;
@@ -478,7 +542,15 @@ async function saveProduct(){
   btn.disabled=true;
   btn.textContent='SAVING...';
   try{
-    const body=JSON.stringify({name:name,cat:cat,price:Math.round(price),img:img});
+    const extra=document.getElementById('e-images').value.split(/[\n,]+/).map(function(s){return s.trim();}).filter(Boolean);
+    const allImgs=[img].concat(extra.filter(function(u){return u!==img;})).filter(Boolean);
+    const sizes=pickedSizes();
+    const payload={name:name,cat:cat,price:Math.round(price),img:allImgs[0]||''};
+    if(capOk){
+      payload.images=allImgs;
+      payload.sizes=sizes.length?sizes:["S","M","L"];
+    }
+    const body=JSON.stringify(payload);
     const res=editingId===null
       ? await api('/rest/v1/products',{method:'POST',headers:{'Prefer':'return=minimal'},body:body})
       : await api('/rest/v1/products?id=eq.'+editingId,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:body});
