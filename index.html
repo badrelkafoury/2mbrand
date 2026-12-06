@@ -337,6 +337,11 @@ textarea.field{resize:vertical}
 
 <div id="cart-step-confirm" style="display:none">
 <div class="confirm-summary" id="confirm-summary"></div>
+<div id="ip-sender-wrap" style="display:none">
+<label class="field-label" for="f-ip">INSTAPAY SENDER</label>
+<input class="field" id="f-ip" type="text" autocomplete="off" placeholder="Username or phone number you sent from">
+<p class="sent-note show" style="margin-top:8px">The username or phone number the transfer came from, so we can match it to your order.</p>
+</div>
 <label class="field-label" for="f-name">FULL NAME</label>
 <input class="field" id="f-name" type="text" autocomplete="name" placeholder="Your name">
 <label class="field-label" for="f-phone">PHONE</label>
@@ -476,6 +481,8 @@ payMethod=m;
 document.getElementById('pay-cod').classList.toggle('sel',m==='cod');
 document.getElementById('pay-instapay').classList.toggle('sel',m==='instapay');
 document.getElementById('instapay-box').classList.toggle('show',m==='instapay');
+var ipw=document.getElementById('ip-sender-wrap');
+if(ipw)ipw.style.display=(m==='instapay')?'block':'none';
 refreshPayNote();
 }
 
@@ -516,7 +523,8 @@ document.getElementById('cart-title').textContent='CONFIRM ORDER';
 document.getElementById('confirm-summary').innerHTML=
 cart.map(p=>'<div class="row"><span>'+esc(p.name)+(p.size?' ('+esc(p.size)+')':'')+' × '+p.qty+'</span><span>'+money(p.price*p.qty)+'</span></div>').join('')+
 '<div class="row sum-total"><span>TOTAL</span><span>'+money(cartTotal())+'</span></div>'+
-'<div class="row sum-pay"><span>PAYMENT</span><span>'+PAY_LABELS[payMethod]+'</span></div>';
+'<div class="row sum-pay"><span>PAYMENT</span><span>'+PAY_LABELS[payMethod]+'</span></div>'+
+(payMethod==='instapay'?'<div class="row sum-pay"><span>TRANSFER FROM</span><span>'+esc(document.getElementById('f-ip').value.trim()||'—')+'</span></div>':'');
 document.getElementById('cart').scrollTop=0;
 }
 
@@ -545,6 +553,8 @@ const bad=[];
 if(name.length<2)bad.push('your name');
 if(phone.replace(/[^0-9]/g,'').length<10)bad.push('a valid phone number');
 if(address.length<8)bad.push('your full address');
+const ipSender=document.getElementById('f-ip').value.trim();
+if(payMethod==='instapay'&&ipSender.length<3)bad.push('the username or phone number you sent the InstaPay transfer from');
 if(bad.length){err.textContent='Please add '+bad.join(', ')+'.';err.classList.add('show');return;}
 err.classList.remove('show');
 
@@ -556,7 +566,7 @@ ref:ref,
 customer_name:name,
 customer_phone:phone,
 customer_address:address,
-payment_method:PAY_LABELS[payMethod],
+payment_method:(payMethod==='instapay'?'InstaPay · from '+ipSender:PAY_LABELS[payMethod]),
 items:cart.map(function(p){return {id:p.id,name:p.name,price:p.price,qty:p.qty,size:p.size||null};}),
 total:total
 };
@@ -606,6 +616,8 @@ document.getElementById('cart-title').textContent='YOUR BAG';
 document.getElementById('f-name').value='';
 document.getElementById('f-phone').value='';
 document.getElementById('f-address').value='';
+document.getElementById('f-ip').value='';
+document.getElementById('ip-sender-wrap').style.display='none';
 payMethod=null;
 document.querySelectorAll('.pay-opt').forEach(function(b){b.classList.remove('sel');});
 document.getElementById('instapay-box').classList.remove('show');
