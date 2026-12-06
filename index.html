@@ -130,6 +130,12 @@ textarea.field{resize:vertical}
 .back-btn:hover{color:#111}
 .sent-note{font-size:11px;line-height:1.7;color:#666;margin-top:14px;display:none}
 .sent-note.show{display:block}
+.done-box{border:1px solid #111;padding:26px 20px;margin:24px 0 4px;text-align:center}
+.done-check{width:46px;height:46px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:22px}
+.done-title{font-size:13px;letter-spacing:2px;margin-bottom:14px}
+.done-text{font-size:11px;line-height:1.8;color:#666;margin-bottom:12px}
+.done-ref-label{font-size:10px;letter-spacing:2px;color:#888;margin-top:6px}
+.done-ref{font-size:22px;font-weight:800;letter-spacing:2px;margin:8px 0 14px}
 </style>
 </head>
 <body>
@@ -243,7 +249,7 @@ textarea.field{resize:vertical}
 <div class="instapay-title">TRANSFER TO THIS NUMBER</div>
 <div class="instapay-number" id="instapay-number">01278619219</div>
 <button class="copy-btn" id="copy-btn" onclick="copyInstapay()">COPY NUMBER</button>
-<div class="instapay-hint">Send the transfer, then place your order on WhatsApp below. Your order is confirmed once the transfer arrives.</div>
+<div class="instapay-hint">Send the transfer, then place your order below. Your order is confirmed once the transfer arrives.</div>
 </div>
 </div>
 
@@ -259,25 +265,38 @@ textarea.field{resize:vertical}
 <label class="field-label" for="f-address">ADDRESS</label>
 <textarea class="field" id="f-address" rows="3" placeholder="Street, building, area, city"></textarea>
 <div class="field-error" id="form-error"></div>
-<button class="checkout" onclick="sendOrder()">SEND ORDER ON WHATSAPP →</button>
+<button class="checkout" id="place-order-btn" onclick="sendOrder()">PLACE ORDER →</button>
 <button class="back-btn" onclick="backToBag()">← BACK TO BAG</button>
 <div class="sent-note" id="sent-note"></div>
+</div>
+
+<div id="cart-step-done" style="display:none">
+<div class="done-box">
+<div class="done-check">✓</div>
+<h4 class="done-title">ORDER RECEIVED</h4>
+<p class="done-text">Thank you, <span id="done-name"></span>. We have your order and will call you on <span id="done-phone"></span> to confirm delivery.</p>
+<div class="done-ref-label">ORDER REFERENCE</div>
+<div class="done-ref" id="done-ref"></div>
+<p class="done-text" id="done-pay"></p>
+</div>
+<button class="checkout" onclick="finishDone()">CONTINUE SHOPPING</button>
 </div>
 </div>
 
 <script>
 /* ============================================================
    STORE SETTINGS
-   STORE_WHATSAPP = the WhatsApp number that receives orders.
-   Format: country code + number, digits only, no + and no spaces.
-   Change this one line to send orders somewhere else.
+   Orders are saved to the store backend (Supabase project "gelgela")
+   and show up in the admin dashboard at /admin/.
    ============================================================ */
-const STORE_WHATSAPP = "201278619219";
+const SUPABASE_URL = "https://ekbnxydtjsjcfepfpgow.supabase.co";
+const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrYm54eWR0anNqY2ZlcGZwZ293Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODU1MjIsImV4cCI6MjExMjE2MTUyMn0.IfsAvWRBYaHqLuoGVpaJa62eHEz1lDFlq_07ckna5h0";
 
 /* InstaPay wallet number shown to the customer */
 const INSTAPAY_NUMBER = "01278619219";
 
-const products = [
+/* Fallback list, used only if the store backend cannot be reached. */
+const FALLBACK_PRODUCTS = [
 {id:1,name:"Classic Oversized T-Shirt",cat:"Men",price:650,img:"https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600"},
 {id:2,name:"Essential Summer Outfit",cat:"Women",price:950,img:"https://images.unsplash.com/photo-1483985988355-763728e1935b?w=600"},
 {id:3,name:"Premium Casual Shirt",cat:"Men",price:1100,img:"https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=600"},
@@ -287,6 +306,9 @@ const products = [
 {id:7,name:"Urban Essential Jacket",cat:"Men",price:1850,img:"https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=600"},
 {id:8,name:"Premium Fashion Set",cat:"Women",price:1650,img:"https://images.unsplash.com/photo-1525507119028-ed4c629a60a3?w=600"}
 ];
+let products = FALLBACK_PRODUCTS.slice();
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];});}
 
 let activeCategory="All";
 let cart=[];
@@ -309,12 +331,12 @@ document.getElementById('products').innerHTML=list.map(p=>`
 <div class="product">
 <div class="product-image">
 <span class="tag">NEW ARRIVAL</span>
-<img src="${p.img}" alt="${p.name}">
+<img src="${esc(p.img)}" alt="${esc(p.name)}">
 <button class="add" onclick="addToCart(${p.id})">ADD TO BAG +</button>
 </div>
 <div class="product-info">
-<small>${p.cat.toUpperCase()}</small>
-<h3>${p.name}</h3>
+<small>${esc(String(p.cat).toUpperCase())}</small>
+<h3>${esc(p.name)}</h3>
 <div class="price">${p.price.toLocaleString()} EGP</div>
 </div>
 </div>`).join('');
@@ -332,8 +354,8 @@ function updateCart(){
 document.getElementById('cart-count').textContent=cart.reduce((s,p)=>s+p.qty,0);
 document.getElementById('cart-items').innerHTML=cart.length?cart.map(p=>`
 <div class="cart-item">
-<img src="${p.img}">
-<div><p>${p.name}</p><p>${p.price} EGP × ${p.qty}</p>
+<img src="${esc(p.img)}">
+<div><p>${esc(p.name)}</p><p>${money(p.price)} × ${p.qty}</p>
 <button onclick="removeItem(${p.id})">REMOVE</button></div>
 </div>`).join(''):'<p style="padding:30px 0;color:#888">Your bag is currently empty.</p>';
 document.getElementById('total').textContent=cart.reduce((s,p)=>s+p.price*p.qty,0).toLocaleString()+' EGP';
@@ -371,7 +393,7 @@ const note=document.getElementById('pay-note');
 note.classList.remove('err');
 if(!payMethod){note.textContent='';return;}
 if(payMethod==='cod')note.textContent='You pay '+money(cartTotal())+' in cash when your order arrives.';
-else note.textContent='Transfer '+money(cartTotal())+' on InstaPay, then send your order on WhatsApp.';
+else note.textContent='Transfer '+money(cartTotal())+' on InstaPay, then place your order below.';
 }
 
 function copyInstapay(){
@@ -413,7 +435,17 @@ document.getElementById('cart-step-bag').style.display='block';
 document.getElementById('cart-title').textContent='YOUR BAG';
 }
 
-function sendOrder(){
+let orderBusy=false;
+
+function orderRef(){
+const abc="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+let s="";
+for(let i=0;i<6;i++)s+=abc[Math.floor(Math.random()*abc.length)];
+return "GG-"+s;
+}
+
+async function sendOrder(){
+if(orderBusy)return;
 const name=document.getElementById('f-name').value.trim();
 const phone=document.getElementById('f-phone').value.trim();
 const address=document.getElementById('f-address').value.trim();
@@ -425,21 +457,86 @@ if(address.length<8)bad.push('your full address');
 if(bad.length){err.textContent='Please add '+bad.join(', ')+'.';err.classList.add('show');return;}
 err.classList.remove('show');
 
-let msg='NEW ORDER — GELGELA\n\n';
-cart.forEach(p=>{msg+=p.qty+' × '+p.name+' — '+money(p.price*p.qty)+'\n';});
-msg+='\nTOTAL: '+money(cartTotal())+'\n';
-msg+='PAYMENT: '+PAY_LABELS[payMethod]+'\n';
-if(payMethod==='instapay')msg+='InstaPay transfer to: '+INSTAPAY_NUMBER+'\n';
-if(payMethod==='cod')msg+='Amount to pay on delivery: '+money(cartTotal())+'\n';
-msg+='\nNAME: '+name+'\nPHONE: '+phone+'\nADDRESS: '+address+'\n';
+const btn=document.getElementById('place-order-btn');
+const ref=orderRef();
+const total=cartTotal();
+const body={
+ref:ref,
+customer_name:name,
+customer_phone:phone,
+customer_address:address,
+payment_method:PAY_LABELS[payMethod],
+items:cart.map(function(p){return {id:p.id,name:p.name,price:p.price,qty:p.qty};}),
+total:total
+};
 
-window.open('https://wa.me/'+STORE_WHATSAPP+'?text='+encodeURIComponent(msg),'_blank');
-const sent=document.getElementById('sent-note');
-sent.textContent='WhatsApp opened with your order — press Send there to finish.';
-sent.classList.add('show');
+orderBusy=true;
+const label=btn.textContent;
+btn.textContent='PLACING ORDER...';
+btn.disabled=true;
+
+try{
+const res=await fetch(SUPABASE_URL+'/rest/v1/orders',{
+method:'POST',
+headers:{'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
+body:JSON.stringify(body)
+});
+if(!res.ok)throw new Error('save failed '+res.status);
+showDone(ref,name,phone,total);
+}catch(e){
+err.textContent='We could not save your order. Please check your connection and press PLACE ORDER again — your details are still here.';
+err.classList.add('show');
+}finally{
+orderBusy=false;
+btn.textContent=label;
+btn.disabled=false;
 }
+}
+
+function showDone(ref,name,phone,total){
+document.getElementById('done-name').textContent=name;
+document.getElementById('done-phone').textContent=phone;
+document.getElementById('done-ref').textContent=ref;
+document.getElementById('done-pay').textContent=(payMethod==='cod')
+?'Pay '+money(total)+' in cash when your order arrives.'
+:'Transfer '+money(total)+' on InstaPay to '+INSTAPAY_NUMBER+'. Your order is confirmed once the transfer arrives.';
+document.getElementById('cart-step-confirm').style.display='none';
+document.getElementById('cart-step-done').style.display='block';
+document.getElementById('cart-title').textContent='ORDER RECEIVED';
+cart=[];
+updateCart();
+document.getElementById('cart').scrollTop=0;
+}
+
+function finishDone(){
+document.getElementById('cart-step-done').style.display='none';
+document.getElementById('cart-step-bag').style.display='block';
+document.getElementById('cart-title').textContent='YOUR BAG';
+document.getElementById('f-name').value='';
+document.getElementById('f-phone').value='';
+document.getElementById('f-address').value='';
+payMethod=null;
+document.querySelectorAll('.pay-opt').forEach(function(b){b.classList.remove('sel');});
+document.getElementById('instapay-box').classList.remove('show');
+document.getElementById('pay-note').textContent='';
+closeCart();
+}
+
+async function loadProducts(){
+try{
+const res=await fetch(SUPABASE_URL+'/rest/v1/products?select=id,name,cat,price,img&order=id.asc',{headers:{'apikey':SUPABASE_ANON_KEY}});
+if(!res.ok)return;
+const rows=await res.json();
+if(Array.isArray(rows)&&rows.length){
+products=rows.map(function(r){return {id:r.id,name:r.name,cat:r.cat,price:r.price,img:r.img};});
+renderProducts();
+}
+}catch(e){}
+}
+
 renderProducts();
 updateCart();
+loadProducts();
 /* keep the payment line in sync when the bag changes */
 const _updateCart=updateCart;
 updateCart=function(){_updateCart();refreshPayNote();};
