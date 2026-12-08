@@ -749,7 +749,8 @@ function discountAmount(){
   return Math.min(Math.round(d),t);
 }
 var DELIVERY_FEE = 90;
-function deliveryFee(){ return cart.length ? DELIVERY_FEE : 0; }
+var FREE_DELIVERY_OVER = 2000;
+function deliveryFee(){ return (cart.length && cartTotal() < FREE_DELIVERY_OVER) ? DELIVERY_FEE : 0; }
 function orderTotal(){ return Math.max(0,cartTotal()-discountAmount()+deliveryFee()); }
 
 function addToCart(p,size,qty){
@@ -821,7 +822,7 @@ function updateCart(){
   }else{
     dr.style.display="none";
   }
-  document.getElementById("sum-del").textContent=deliveryFee()>0?money(deliveryFee()):"—";
+  document.getElementById("sum-del").textContent=cart.length?(deliveryFee()>0?money(deliveryFee()):"Free"):"—";
   document.getElementById("sum-total").textContent=money(orderTotal());
   document.getElementById("amt-cod").textContent=money(orderTotal());
   document.getElementById("amt-ip").textContent=money(orderTotal());
@@ -931,7 +932,7 @@ function goToConfirm(){
     rows+='<div class="row pay-row"><span>Subtotal</span><span>'+money(cartTotal())+'</span></div>';
     rows+='<div class="row pay-row"><span>Discount '+esc(coupon.code)+'</span><span>-'+money(discountAmount())+'</span></div>';
   }
-  rows+='<div class="row pay-row"><span>Delivery</span><span>'+money(deliveryFee())+'</span></div>';
+  rows+='<div class="row pay-row"><span>Delivery</span><span>'+(deliveryFee()>0?money(deliveryFee()):"Free")+'</span></div>';
   rows+='<div class="row sum-total"><span>To pay</span><span>'+money(orderTotal())+'</span></div>';
   rows+='<div class="row pay-row"><span>Payment</span><span>'+PAY_LABELS[payMethod]+'</span></div>';
   if(payMethod==="instapay"){
