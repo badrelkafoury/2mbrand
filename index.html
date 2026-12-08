@@ -125,6 +125,7 @@ nav{display:none}
 .field{width:100%;padding:13px;border:1px solid #ddd;background:#fff;font-size:13px;font-family:inherit;color:#171717}
 .field:focus{outline:0;border-color:#111}
 textarea.field{resize:vertical}
+.opt-tag{opacity:.55;letter-spacing:.04em;text-transform:lowercase}
 .field-error{color:#c00;font-size:11px;line-height:1.6;margin-top:12px;display:none}
 .field-error.show{display:block}
 .back-btn{width:100%;margin-top:10px;padding:13px;background:none;border:0;font-size:10px;letter-spacing:2px;color:#888}
@@ -364,6 +365,8 @@ textarea.field{resize:vertical}
 <input class="field" id="f-name" type="text" autocomplete="name" placeholder="Your name">
 <label class="field-label" for="f-phone">PHONE</label>
 <input class="field" id="f-phone" type="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+<label class="field-label" for="f-email">EMAIL <span class="opt-tag">optional</span></label>
+<input class="field" id="f-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
 <label class="field-label" for="f-address">ADDRESS</label>
 <textarea class="field" id="f-address" rows="3" placeholder="Street, building, area, city"></textarea>
 <div class="field-error" id="form-error"></div>
@@ -607,6 +610,7 @@ if(orderBusy)return;
 const name=document.getElementById('f-name').value.trim();
 const phone=document.getElementById('f-phone').value.trim();
 const address=document.getElementById('f-address').value.trim();
+const email=(document.getElementById('f-email').value||'').trim();
 const err=document.getElementById('form-error');
 const bad=[];
 if(name.length<2)bad.push('your name');
@@ -625,6 +629,7 @@ ref:ref,
 customer_name:name,
 customer_phone:phone,
 customer_address:address,
+...(email?{customer_email:email}:{}),
 payment_method:(payMethod==='instapay'?'InstaPay · from '+ipSender:PAY_LABELS[payMethod]),
 items:cart.map(function(p){return {id:p.id,name:p.name,price:p.price,qty:p.qty,size:p.size||null};}),
 coupon_code:coupon?coupon.code:null,
@@ -638,7 +643,7 @@ btn.textContent='PLACING ORDER...';
 btn.disabled=true;
 
 try{
-const res=await fetch(SUPABASE_URL+'/rest/v1/orders',{
+let res=await fetch(SUPABASE_URL+'/rest/v1/orders',{
 method:'POST',
 headers:{'apikey':SUPABASE_ANON_KEY,'Authorization':'Bearer '+SUPABASE_ANON_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
 body:JSON.stringify(body)
@@ -680,6 +685,7 @@ document.getElementById('cart-title').textContent='YOUR BAG';
 document.getElementById('f-name').value='';
 document.getElementById('f-phone').value='';
 document.getElementById('f-address').value='';
+document.getElementById('f-email').value='';
 document.getElementById('f-ip').value='';
 document.getElementById('ip-sender-wrap').style.display='none';
 payMethod=null;

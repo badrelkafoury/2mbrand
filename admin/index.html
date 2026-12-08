@@ -543,7 +543,8 @@ function renderOrders(){
       '<span class="o-status st-'+esc(st)+'">'+esc(st.toUpperCase())+'</span></div>'+
       '<div class="o-grid">'+
         '<div><div class="o-lbl">CUSTOMER</div><div>'+esc(o.customer_name)+'</div>'+
-        '<div><a href="tel:'+esc(o.customer_phone)+'">'+esc(o.customer_phone)+'</a></div></div>'+
+        '<div><a href="tel:'+esc(o.customer_phone)+'">'+esc(o.customer_phone)+'</a></div>'+
+        (o.customer_email?'<div><a href="mailto:'+esc(o.customer_email)+'">'+esc(o.customer_email)+'</a></div>':'')+'</div>'+
         '<div><div class="o-lbl">ADDRESS</div><div>'+esc(o.customer_address)+'</div></div>'+
         payExtra+
       '</div>'+

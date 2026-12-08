@@ -271,6 +271,7 @@ footer{border-top:1px solid var(--line);background:#070706;padding:clamp(36px,5v
 .ip-copy:hover{border-color:var(--gold);color:var(--gold)}
 .ip-hint{font-size:11px;color:var(--muted);line-height:1.6}
 .f-label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.f-label .opt{color:var(--muted-2);letter-spacing:.06em;text-transform:lowercase;margin-left:5px}
 .f-group{display:flex;flex-direction:column}
 .summary{display:flex;flex-direction:column;gap:7px;padding:13px;border-radius:11px;border:1px solid var(--line);background:#0a0907}
 .summary .row{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#c8c1b3}
@@ -556,6 +557,10 @@ footer{border-top:1px solid var(--line);background:#070706;padding:clamp(36px,5v
       <div class="f-group">
         <label class="f-label" for="f-phone">Phone</label>
         <input class="field" id="f-phone" type="tel" autocomplete="tel" placeholder="01xxxxxxxxx">
+      </div>
+      <div class="f-group">
+        <label class="f-label" for="f-email">Email <span class="opt">optional</span></label>
+        <input class="field" id="f-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
       </div>
       <div class="f-group">
         <label class="f-label" for="f-address">Address</label>
@@ -956,6 +961,7 @@ async function sendOrder(){
   var name=document.getElementById("f-name").value.trim();
   var phone=document.getElementById("f-phone").value.trim();
   var address=document.getElementById("f-address").value.trim();
+  var email=(document.getElementById("f-email").value||"").trim();
   var ipSender=document.getElementById("f-ip").value.trim();
   var err=document.getElementById("form-error");
   var bad=[];
@@ -978,6 +984,7 @@ async function sendOrder(){
     customer_name:name,
     customer_phone:phone,
     customer_address:address,
+    customer_email:email||null,
     payment_method:(payMethod==="instapay" ? "InstaPay · from "+ipSender : PAY_LABELS[payMethod]),
     items:cart.map(function(p){ return {id:p.id,name:p.name,price:p.price,qty:p.qty,size:p.size||null}; }),
     coupon_code:coupon?coupon.code:null,
@@ -1023,6 +1030,7 @@ function finishDone(){
   document.getElementById("f-name").value="";
   document.getElementById("f-phone").value="";
   document.getElementById("f-address").value="";
+  var fe=document.getElementById("f-email"); if(fe) fe.value="";
   document.getElementById("f-ip").value="";
   document.getElementById("ip-sender-wrap").style.display="none";
   document.getElementById("ip-box").classList.remove("show");
