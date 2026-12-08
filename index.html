@@ -174,6 +174,7 @@ textarea.field{resize:vertical}
 .coupon-msg.err{color:#c00}
 .coupon-msg.ok{color:#0a7a3d}
 .cart-disc{display:flex;justify-content:space-between;font-size:12px;color:#0a7a3d;margin-top:8px}
+.cart-del{display:flex;justify-content:space-between;font-size:12px;color:#555;margin-top:8px}
 .size-label{display:flex;justify-content:space-between;align-items:center;font-size:10px;letter-spacing:2px;color:#888;margin-bottom:10px}
 .size-row{display:flex;gap:10px;flex-wrap:wrap}
 .size-btn{min-width:66px;height:52px;background:#fff;border:1px solid #ddd;font-size:13px;font-weight:600;letter-spacing:1px;padding:0 12px}
@@ -331,6 +332,7 @@ textarea.field{resize:vertical}
 <div class="coupon-row"><input id="coupon-input" placeholder="Discount code" autocomplete="off"><button onclick="applyCoupon()">APPLY</button></div>
 <div class="coupon-msg" id="coupon-msg"></div>
 <div class="cart-disc" id="disc-row" style="display:none"><span id="disc-label">DISCOUNT</span><span id="disc-val"></span></div>
+<div class="cart-del" id="del-row" style="display:none"><span>DELIVERY</span><span id="del-val"></span></div>
 <div class="cart-total"><span>TOTAL</span><span id="total">0 EGP</span></div>
 
 <div class="pay-block">
@@ -475,6 +477,9 @@ document.getElementById('total').textContent=orderTotal().toLocaleString()+' EGP
 var dr=document.getElementById('disc-row');
 if(discountAmount()>0){dr.style.display='flex';document.getElementById('disc-label').textContent='DISCOUNT ('+coupon.code+')';document.getElementById('disc-val').textContent='-'+money(discountAmount());}
 else{dr.style.display='none';}
+var dl=document.getElementById('del-row');
+if(cart.length){dl.style.display='flex';document.getElementById('del-val').textContent=deliveryFee()>0?money(deliveryFee()):'Free';}
+else{dl.style.display='none';}
 }
 
 /* ---- discount codes ---- */
@@ -486,7 +491,7 @@ if(coupon.min_total>t)return 0;
 var d=coupon.kind==='percent'?t*(coupon.value/100):coupon.value;
 return Math.min(Math.round(d),t);
 }
-function orderTotal(){return Math.max(0,cartTotal()-discountAmount());}
+function orderTotal(){return Math.max(0,cartTotal()-discountAmount()+deliveryFee());}
 async function applyCoupon(){
 var inp=document.getElementById('coupon-input');
 var msg=document.getElementById('coupon-msg');
@@ -522,6 +527,9 @@ let payMethod=null;
 const PAY_LABELS={cod:'Cash on Delivery',instapay:'InstaPay'};
 
 function cartTotal(){return cart.reduce((s,p)=>s+p.price*p.qty,0);}
+var DELIVERY_FEE=90;
+var FREE_DELIVERY_OVER=2000;
+function deliveryFee(){return (cart.length&&cartTotal()<FREE_DELIVERY_OVER)?DELIVERY_FEE:0;}
 function money(n){return n.toLocaleString()+' EGP';}
 
 function choosePayment(m){
@@ -570,11 +578,10 @@ document.getElementById('cart-step-confirm').style.display='block';
 document.getElementById('cart-title').textContent='CONFIRM ORDER';
 document.getElementById('confirm-summary').innerHTML=
 cart.map(p=>'<div class="row"><span>'+esc(p.name)+(p.size?' ('+esc(p.size)+')':'')+' × '+p.qty+'</span><span>'+money(p.price*p.qty)+'</span></div>').join('')+
-(discountAmount()>0
-?'<div class="row sum-pay"><span>SUBTOTAL</span><span>'+money(cartTotal())+'</span></div>'+
-'<div class="row sum-pay"><span>DISCOUNT '+esc(coupon.code)+'</span><span>-'+money(discountAmount())+'</span></div>'+
-'<div class="row sum-total"><span>TO PAY</span><span>'+money(orderTotal())+'</span></div>'
-:'<div class="row sum-total"><span>TOTAL</span><span>'+money(cartTotal())+'</span></div>')+
+'<div class="row sum-pay"><span>SUBTOTAL</span><span>'+money(cartTotal())+'</span></div>'+
+(discountAmount()>0?'<div class="row sum-pay"><span>DISCOUNT '+esc(coupon.code)+'</span><span>-'+money(discountAmount())+'</span></div>':'')+
+'<div class="row sum-pay"><span>DELIVERY</span><span>'+(deliveryFee()>0?money(deliveryFee()):'Free')+'</span></div>'+
+'<div class="row sum-total"><span>TO PAY</span><span>'+money(orderTotal())+'</span></div>'+
 '<div class="row sum-pay"><span>PAYMENT</span><span>'+PAY_LABELS[payMethod]+'</span></div>'+
 (payMethod==='instapay'?'<div class="row sum-pay"><span>TRANSFER FROM</span><span>'+esc(document.getElementById('f-ip').value.trim()||'—')+'</span></div>':'');
 document.getElementById('cart').scrollTop=0;
