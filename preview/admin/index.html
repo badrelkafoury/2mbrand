@@ -549,6 +549,10 @@ function renderOrders(){
     const lines=items.map(function(it){
       return '<div class="o-item"><span>'+esc(it.qty)+' × '+esc(it.name)+(it.size?' — <b>'+esc(it.size)+'</b>':'')+'</span><span>'+money(Number(it.price||0)*Number(it.qty||0))+'</span></div>';
     }).join('');
+    const itemsSum=items.reduce(function(s,it){return s+Number(it.price||0)*Number(it.qty||0);},0);
+    const discAmt=Number(o.discount||0);
+    const feeAmt=Math.max(0,Math.round(Number(o.total||0)-itemsSum+discAmt));
+    const deliveryLine=feeAmt>0?'<div class="o-item o-del"><span>Delivery</span><span>'+money(feeAmt)+'</span></div>':'';
     const st=String(o.status||'new');
     const pmRaw=String(o.payment_method||'');
     const pmM=/^InstaPay\s*·\s*from\s*(.+)$/i.exec(pmRaw);
@@ -563,7 +567,7 @@ function renderOrders(){
         '<div><div class="o-lbl">ADDRESS</div><div>'+esc(o.customer_address)+'</div></div>'+
         payExtra+
       '</div>'+
-      '<div class="o-items">'+lines+'</div>'+
+      '<div class="o-items">'+lines+deliveryLine+'</div>'+
       '<div class="o-foot"><div>TOTAL <b>'+money(o.total)+'</b> &nbsp;·&nbsp; PAYMENT <b>'+esc(payLabel)+'</b></div>'+
         '<div><select onchange="setStatus('+Number(o.id)+',this.value)">'+
           ['new','confirmed','delivered','cancelled'].map(function(s){

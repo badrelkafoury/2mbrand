@@ -578,6 +578,7 @@ footer{border-top:1px solid var(--line);background:#070706;padding:clamp(36px,5v
   <div class="cart-foot">
     <div class="sum-row"><span>Subtotal</span><span id="sum-sub">0 EGP</span></div>
     <div class="sum-row disc" id="sum-disc-row" style="display:none"><span id="sum-disc-label">Discount</span><span id="sum-disc">0 EGP</span></div>
+    <div class="sum-row" id="sum-del-row"><span>Delivery</span><span id="sum-del">0 EGP</span></div>
     <div class="sum-row total"><span>Total</span><span id="sum-total">0 EGP</span></div>
     <button type="button" class="btn btn-gold" id="cart-next" onclick="goToConfirm()">Continue</button>
     <button type="button" class="btn btn-gold" id="place-order-btn" onclick="sendOrder()" style="display:none">Place order</button>
@@ -747,7 +748,9 @@ function discountAmount(){
   var d=coupon.kind==="percent" ? t*(coupon.value/100) : coupon.value;
   return Math.min(Math.round(d),t);
 }
-function orderTotal(){ return Math.max(0,cartTotal()-discountAmount()); }
+var DELIVERY_FEE = 90;
+function deliveryFee(){ return cart.length ? DELIVERY_FEE : 0; }
+function orderTotal(){ return Math.max(0,cartTotal()-discountAmount()+deliveryFee()); }
 
 function addToCart(p,size,qty){
   if(p.stock===0){ toast(p.name+" is sold out."); return; }
@@ -818,6 +821,7 @@ function updateCart(){
   }else{
     dr.style.display="none";
   }
+  document.getElementById("sum-del").textContent=deliveryFee()>0?money(deliveryFee()):"—";
   document.getElementById("sum-total").textContent=money(orderTotal());
   document.getElementById("amt-cod").textContent=money(orderTotal());
   document.getElementById("amt-ip").textContent=money(orderTotal());
@@ -927,6 +931,7 @@ function goToConfirm(){
     rows+='<div class="row pay-row"><span>Subtotal</span><span>'+money(cartTotal())+'</span></div>';
     rows+='<div class="row pay-row"><span>Discount '+esc(coupon.code)+'</span><span>-'+money(discountAmount())+'</span></div>';
   }
+  rows+='<div class="row pay-row"><span>Delivery</span><span>'+money(deliveryFee())+'</span></div>';
   rows+='<div class="row sum-total"><span>To pay</span><span>'+money(orderTotal())+'</span></div>';
   rows+='<div class="row pay-row"><span>Payment</span><span>'+PAY_LABELS[payMethod]+'</span></div>';
   if(payMethod==="instapay"){
