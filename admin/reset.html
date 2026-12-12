@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2M BRAND | Set a new password</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+*{box-sizing:border-box}
+:root{--bg:#060606;--panel:#0e0d0b;--panel-2:#15130f;--line:#27221a;--text:#f5f0e6;--muted:#968d7c;--muted-2:#6f6859;--gold:#f4c95d;--gold-dim:#8a6a1c;--rose:#ff8f8f;--ok:#5fd08a;
+--display:Outfit,"Helvetica Neue",Arial,sans-serif;--body:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,monospace}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(900px 500px at 50% -10%,#1a1408 0%,#060606 60%),var(--bg);color:var(--text);font-family:var(--body);-webkit-font-smoothing:antialiased}
+.card{width:100%;max-width:400px;background:linear-gradient(180deg,var(--panel-2),var(--panel));border:1px solid var(--line);border-radius:14px;padding:34px 28px;box-shadow:0 40px 90px rgba(0,0,0,.6)}
+.brand{font-family:var(--display);font-size:26px;font-weight:800;letter-spacing:3px;text-align:center}
+.sub{font-family:var(--mono);font-size:10px;letter-spacing:3px;color:var(--gold);text-align:center;margin:10px 0 26px}
+h1{font-family:var(--display);font-size:15px;letter-spacing:2px;margin:0 0 6px;text-align:center;font-weight:700}
+p.lead{font-size:12px;line-height:1.7;color:var(--muted);text-align:center;margin:0 0 8px}
+label{display:block;font-family:var(--mono);font-size:10px;letter-spacing:2px;color:var(--muted);margin:16px 0 7px}
+input{width:100%;padding:13px;border:1px solid var(--line);background:#0b0a08;color:var(--text);font-size:14px;border-radius:9px;font-family:inherit}
+input:focus{outline:0;border-color:var(--gold-dim);box-shadow:0 0 0 3px rgba(244,201,93,.08)}
+button{width:100%;padding:15px;margin-top:20px;background:var(--gold);color:#0a0906;border:0;border-radius:10px;font-family:var(--mono);font-size:12px;letter-spacing:2px;font-weight:700;cursor:pointer}
+button:hover{background:#ffd977}
+button[disabled]{opacity:.55;cursor:default}
+.msg{font-size:12px;line-height:1.7;margin-top:14px;display:none}
+.msg.show{display:block}
+.err{color:var(--rose)}
+.ok{color:var(--ok)}
+.hint{font-size:10px;color:var(--muted-2);line-height:1.6;margin-top:10px}
+a{color:var(--gold);text-decoration:none;border-bottom:1px solid var(--gold-dim)}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">2M BRAND.</div>
+  <div class="sub">ADMIN DASHBOARD</div>
+
+  <div id="state-loading">
+    <h1>CHECKING YOUR LINK</h1>
+    <p class="lead">One moment.</p>
+  </div>
+
+  <div id="state-form" class="hide">
+    <h1>SET A NEW PASSWORD</h1>
+    <p class="lead">Choose a password for badrelkafoury73@gmail.com, then sign in to the admin with it.</p>
+    <form id="f" onsubmit="return submitNew(event)">
+      <label for="pw">NEW PASSWORD</label>
+      <input id="pw" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" required>
+      <label for="pw2">TYPE IT AGAIN</label>
+      <input id="pw2" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false" required>
+      <div class="hint">At least 8 characters.</div>
+      <button id="btn" type="submit">SAVE PASSWORD</button>
+    </form>
+    <div class="msg err" id="form-err"></div>
+  </div>
+
+  <div id="state-done" class="hide">
+    <h1>PASSWORD SAVED</h1>
+    <p class="lead">Your new password works. Open the admin and sign in with it.</p>
+    <button onclick="location.href='./'">GO TO THE ADMIN</button>
+  </div>
+
+  <div id="state-bad" class="hide">
+    <h1>LINK NOT VALID</h1>
+    <p class="lead" id="bad-text">This link has expired or was already used. Ask for a fresh reset email and open it from the same browser.</p>
+    <button onclick="location.href='./'">BACK TO THE ADMIN</button>
+  </div>
+</div>
+
+<script>
+var SUPABASE_URL = "https://ekbnxydtjsjcfepfpgow.supabase.co";
+var SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVrYm54eWR0anNqY2ZlcGZwZ293Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTY1ODU1MjIsImV4cCI6MjExMjE2MTUyMn0.IfsAvWRBYaHqLuoGVpaJa62eHEz1lDFlq_07ckna5h0";
+
+var accessToken = null;
+
+function show(id){
+  ["state-loading","state-form","state-done","state-bad"].forEach(function(s){
+    document.getElementById(s).classList.toggle("hide", s !== id);
+  });
+}
+function bad(msg){
+  if(msg) document.getElementById("bad-text").textContent = msg;
+  show("state-bad");
+}
+
+function parseHash(){
+  var h = (location.hash || "").replace(/^#/, "");
+  if(!h) return {};
+  var out = {};
+  h.split("&").forEach(function(kv){
+    var i = kv.indexOf("=");
+    if(i > -1) out[decodeURIComponent(kv.slice(0,i))] = decodeURIComponent(kv.slice(i+1).replace(/\+/g," "));
+  });
+  return out;
+}
+
+(function boot(){
+  var p = parseHash();
+  if(p.error){
+    bad(p.error_description || p.error);
+    return;
+  }
+  if(p.access_token){
+    accessToken = p.access_token;
+    try{ history.replaceState(null, "", location.pathname); }catch(e){}
+    show("state-form");
+    return;
+  }
+  var q = new URLSearchParams(location.search);
+  if(q.get("code")){
+    bad("This link opened in a different form than expected. Open the newest reset email in this same browser, or ask for a new one.");
+    return;
+  }
+  bad();
+})();
+
+function submitNew(e){
+  e.preventDefault();
+  var pw = document.getElementById("pw").value;
+  var pw2 = document.getElementById("pw2").value;
+  var err = document.getElementById("form-err");
+  var btn = document.getElementById("btn");
+  err.classList.remove("show");
+  if(pw.length < 8){ err.textContent = "Use at least 8 characters."; err.classList.add("show"); return false; }
+  if(pw !== pw2){ err.textContent = "The two passwords do not match."; err.classList.add("show"); return false; }
+  if(!accessToken){ bad(); return false; }
+  btn.disabled = true; btn.textContent = "SAVING...";
+  fetch(SUPABASE_URL + "/auth/v1/user", {
+    method: "PUT",
+    headers: {
+      "apikey": SUPABASE_ANON_KEY,
+      "Authorization": "Bearer " + accessToken,
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ password: pw })
+  }).then(function(r){
+    return r.text().then(function(t){ return { ok: r.ok, status: r.status, body: t }; });
+  }).then(function(res){
+    btn.disabled = false; btn.textContent = "SAVE PASSWORD";
+    if(res.ok){ show("state-done"); return; }
+    var m = "Could not save the password.";
+    try{
+      var j = JSON.parse(res.body);
+      if(j.msg) m = j.msg;
+      if(j.error_description) m = j.error_description;
+    }catch(e2){}
+    if(res.status === 401 || /expired|invalid/i.test(m)){
+      bad("This link has expired or was already used. Ask for a fresh reset email and open it from the same browser.");
+      return;
+    }
+    err.textContent = m; err.classList.add("show");
+  }).catch(function(){
+    btn.disabled = false; btn.textContent = "SAVE PASSWORD";
+    err.textContent = "Connection problem. Check your internet and try again.";
+    err.classList.add("show");
+  });
+  return false;
+}
+</script>
+</body>
+</html>
