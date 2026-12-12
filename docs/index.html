@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2M BRAND | The shop has moved</title>
+<link rel="canonical" href="https://2mbrand.pages.dev/">
+<style>
+  :root{color-scheme:dark}
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0a0a0a;color:#f5f5f5;font-family:"Helvetica Neue",Arial,sans-serif;text-align:center;padding:32px}
+  .logo{font-size:15px;letter-spacing:6px;font-weight:700;color:#e8c15a;margin-bottom:34px}
+  h1{font-size:34px;line-height:1.15;font-weight:800;letter-spacing:-.5px;margin-bottom:16px}
+  p{font-size:15px;line-height:1.7;color:#9a9a9a;max-width:430px;margin:0 auto 30px}
+  .btn{display:inline-block;padding:16px 34px;background:#e8c15a;color:#0a0a0a;font-weight:700;font-size:12px;letter-spacing:2px;text-decoration:none;border-radius:6px}
+  .btn:hover{background:#f0d07a}
+  .small{margin-top:26px;font-size:11px;letter-spacing:2px;color:#5c5c5c}
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">2M BRAND.</div>
+  <h1>The shop has moved.</h1>
+  <p>This address is retired. You are being taken to the new 2M store, where every page works the same.</p>
+  <a class="btn" href="https://2mbrand.pages.dev/">GO TO THE SHOP</a>
+  <p class="small">2MBRAND.PAGES.DEV</p>
+</main>
+<script>
+(function(){
+  var base = "https://2mbrand.pages.dev/";
+  var p = location.pathname.replace(/^\/2mbrand\/?/, "");
+  var keep = ["returns/", "admin/", "classic/"];
+  if (keep.indexOf(p) !== -1) { base += p; }
+  location.replace(base + location.search + location.hash);
+})();
+</script>
+</body>
+</html>
